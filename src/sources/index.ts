@@ -1,9 +1,10 @@
 import type { Source } from '../core/types.ts';
+import { ens } from './ens.ts';
 import { erc8004Sources } from './erc8004.ts';
 import { hol } from './hol.ts';
 import { mcpRegistry } from './mcp-registry.ts';
 
-const SOURCES: Source[] = [hol, mcpRegistry, ...erc8004Sources];
+const SOURCES: Source[] = [hol, mcpRegistry, ...erc8004Sources, ens];
 
 export const allSources = () => SOURCES;
 
