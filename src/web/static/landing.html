@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Myana Landing Page</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231F7757'/%3E%3Ctext x='32' y='44' font-family='Geist,Arial,sans-serif' font-weight='600' font-size='38' fill='%23F8F7F2' text-anchor='middle'%3Em%3C/text%3E%3C/svg%3E">
+<script>(function(){var r=document.documentElement,s=false;try{s=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}try{if(localStorage.getItem('myana-still')==='1')s=true}catch(e){}r.classList.add('js',s?'still':'motion')})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+/* VOICE  serious infrastructure, told gently: one day in the life of a myna, dawn to night
+   IDEA   a day of sky. Mynas perch on wires, flock, roost together at dusk and sleep;
+          the page moves from dawn (find) through day (compare) to dusk (coordinate) and night (trust)
+   PICTURE hero: a large myna on a wire, head following you, its flock lifting off;
+          then five flight paths converging on one results panel; the dusk hand-off route
+   COLOUR only the note.md palette, plus white for cards: warm background #F8F7F2, charcoal #1C211F,
+          deep green #1F7757, soft mint #DAEEE2, light neutral #EDEDE5, muted grey #69706A, amber #C48939.
+          Dividers, shadows and glows are those colours at lower opacity. Amber is never text on light.
+   TYPE   Young Serif for display, Geist for text, Geist Mono only for real identifiers
+   LAYOUT laptop: copy left, myna right on a wire that crosses the screen; sections in full-width
+          sky bands; phone: copy, then the myna and wire, then the board, all one column */
+
+:root{color-scheme:light;
+--bg:#F8F7F2;--ink:#1C211F;--muted:#69706A;--card:#FFFFFF;--surface:#EDEDE5;--line:rgb(105 112 106/.24);
+--green:#1F7757;--green-ink:var(--green);--on-green:#F8F7F2;--mint:#DAEEE2;--amber:#C48939;
+--night-ink:var(--bg);--night-muted:var(--surface);--night-card:transparent;--night-line:rgb(105 112 106/.55);--night-green:var(--mint);
+--sh1:0 1px 2px rgb(28 33 31/.06),0 1px 1px rgb(28 33 31/.04);
+--sh2:0 10px 28px -10px rgb(28 33 31/.16),0 2px 4px rgb(28 33 31/.05);
+--sh3:0 28px 56px -20px rgb(28 33 31/.22),0 4px 10px rgb(28 33 31/.06);
+--ease:cubic-bezier(.2,.7,.2,1);
+--serif:"Young Serif",Georgia,"Times New Roman",serif;
+--sans:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;
+--mono:"Geist Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--nav-h,64px) + 16px)}
+/* native smooth scrolling only as a no-JS fallback; with JS the page uses its own eased scroller */
+@media (prefers-reduced-motion:no-preference){html:not(.js){scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(42px,5.6vw,84px)}
+h2{font-size:clamp(32px,3.8vw,52px)}
+h3{font:600 20px/1.25 var(--sans);letter-spacing:-.01em;margin:0}
+p{margin:0;text-wrap:pretty}
+a{color:inherit}
+.mono{font-family:var(--mono);font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px);box-sizing:content-box}
+.band{padding-block:clamp(64px,8vw,120px)}
+.lede{font-size:clamp(17px,1.4vw,20px);color:var(--muted);max-width:58ch}
+.note{font-size:13px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:10px;font:500 16px/1 var(--sans);text-decoration:none;border:1px solid transparent;cursor:pointer;transition:background .16s var(--ease),transform .16s var(--ease)}
+.btn:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px;border-radius:6px}
+.night :focus-visible{outline-color:var(--amber)}
+.btn.primary{background:var(--green);color:var(--on-green)}
+.btn.primary:hover{box-shadow:0 0 0 3px var(--mint)}
+.btn.ghost{border-color:var(--muted);background:rgb(255 255 255/.7)}
+.btn.ghost:hover{border-color:var(--muted)}
+.seg{display:inline-flex;background:var(--surface);border-radius:10px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;font:500 15px var(--sans);color:var(--ink);min-height:40px;padding:0 16px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed=true]{font-weight:600;background:var(--card);color:var(--ink);box-shadow:var(--sh1)}
+[hidden]{display:none!important}
+
+/* nav */
+nav{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:32px;height:64px}
+.mark{font:600 26px/1 var(--sans);letter-spacing:-.045em;text-decoration:none}
+nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:15px;color:var(--muted)}
+nav ul a{text-decoration:none}
+nav ul a:hover{color:var(--ink)}
+nav ul a[aria-current="true"]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--green);text-decoration-thickness:2px;text-underline-offset:9px}
+.menu-btn{display:none;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--muted);border-radius:10px;background:var(--card);color:var(--ink);font:500 15px var(--sans);cursor:pointer}
+h1[tabindex="-1"]:focus:not(:focus-visible),h2[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
+
+/* verification states */
+.v{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.v::before{content:"";width:8px;height:8px;border-radius:50%;flex:none}
+.v.ok{color:var(--green-ink)}.v.ok::before{background:var(--green)}
+.v.dec{color:var(--muted)}.v.dec::before{border:1.5px solid var(--muted)}
+.v.none{color:var(--muted)}.v.none::before{border:1.5px dashed var(--muted)}
+
+/* hero */
+.hero{position:relative;overflow:hidden}
+.dawn{position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(50% 45% at 88% 8%,var(--mint) 0,transparent 70%),
+ radial-gradient(40% 40% at 80% 62%,var(--surface) 0,transparent 70%),
+ var(--bg)}
+.scene-wrap{position:relative;min-height:clamp(600px,74vh,720px);min-height:clamp(600px,74svh,720px)}
+#scene,#flock{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#scene{z-index:1;overflow:visible}
+#flock{z-index:2}
+.hero-copy{position:relative;z-index:3;padding-top:clamp(56px,8vw,112px);padding-bottom:180px}
+.hero-copy>div{max-width:620px}
+.hero-copy .lede{margin:24px 0 32px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.wire{fill:none;stroke:var(--ink);stroke-width:1.6}
+.pole{fill:none;stroke:var(--ink);stroke-width:1}
+.toes{fill:none;stroke:var(--amber);stroke-width:5;stroke-linecap:round}
+.motion .hero-copy h1,.motion .hero-copy .lede,.motion .hero-copy .ctas{opacity:0;animation:appear 1s var(--ease) forwards}
+.motion .hero-copy h1{animation-delay:1.25s}
+.motion .hero-copy .lede{animation-delay:1.55s}
+.motion .hero-copy .ctas{animation-delay:1.8s}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0)}
+.motion .lid{animation:blink 7s .35s infinite}
+@keyframes blink{0%,100%{transform:scaleY(0)}1.5%,3%{transform:scaleY(1)}5%{transform:scaleY(0)}}
+.pb{transition:opacity .25s linear}
+
+/* board: five flight paths into one results panel */
+.board-wrap{position:relative;z-index:3;padding-bottom:clamp(56px,7vw,96px)}
+.board{position:relative;display:grid;grid-template-columns:minmax(0,230px) minmax(80px,1fr) minmax(0,580px);align-items:center;gap:0}
+#bpaths{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.fp{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:2 6;stroke-linecap:round}
+.glider path{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+.sources{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.src{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.src b{display:block;font-weight:600;font-size:15px}
+.src small{display:block;color:var(--muted);font-size:13px}
+.node{width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--muted);flex:none}
+.panel{grid-column:3;background:var(--card);border-radius:18px;box-shadow:var(--sh3);padding:20px;position:relative;z-index:1}
+.sbox{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:16px}
+.lens{width:16px;height:16px;border:2px solid var(--muted);border-radius:50%;position:relative;flex:none}
+.lens::after{content:"";position:absolute;width:7px;height:2px;background:var(--muted);right:-6px;bottom:-3px;transform:rotate(45deg)}
+.ptools{display:flex;align-items:center;gap:12px;margin:14px 0 4px;flex-wrap:wrap}
+.ptools .seg button{min-height:36px;font-size:14px;padding:0 12px}
+.ptools .note{margin-left:auto}
+.offer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:13px 4px;border-top:1px solid var(--line);background:var(--card);transition:opacity .5s var(--ease),transform .5s var(--ease);transition-delay:calc(var(--i,0)*140ms)}
+.offer:first-child{border-top:0}
+.offer h4{margin:0;font-size:15px;font-weight:600}
+.offer .meta{font-size:13px;color:var(--muted);display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
+.offer .price{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.offer .fit{font-size:13px;color:var(--muted);text-align:right;white-space:nowrap}
+.offer .fit.best{color:var(--green-ink);font-weight:600}
+.motion .panel:not(.in) .offer{opacity:0;transform:translateY(10px)}
+
+/* problem */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(32px,6vw,96px);align-items:start}
+.split .lede{margin-top:20px}
+.probs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
+.prob{padding:28px 28px 28px 0;border-bottom:1px solid var(--line)}
+.prob:nth-child(even){padding-left:28px;padding-right:0;border-left:1px solid var(--line)}
+.prob svg{width:100%;max-width:230px;height:88px;display:block;margin-bottom:16px;overflow:visible}
+.prob p{color:var(--muted);font-size:15px;margin-top:6px}
+.ill .a{fill:var(--green)}.ill .m{fill:var(--mint)}.ill .n{fill:rgb(105 112 106/.35)}.ill .l{fill:var(--surface)}.ill .k{fill:var(--card);stroke:var(--line)}
+.ill .s{stroke:var(--muted);fill:none;stroke-width:1.5}.ill .w{fill:none;stroke:var(--ink);stroke-width:1.4}
+.ill .t{fill:var(--muted);font:500 13px var(--sans)}.ill .tg{fill:var(--green-ink);font:600 13px var(--sans)}
+.ill .fl{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}
+
+/* how */
+.how{background:var(--card);border-block:1px solid var(--line)}
+.how h2{max-width:20ch;margin-bottom:56px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
+.step svg{width:100%;height:auto;aspect-ratio:16/10;display:block;border-radius:14px;margin-bottom:24px}
+.step:nth-child(1) svg{background:linear-gradient(var(--mint),var(--bg))}
+.step:nth-child(2) svg{background:linear-gradient(var(--surface),var(--bg))}
+.step:nth-child(3) svg{background:linear-gradient(var(--mint),var(--surface))}
+.step h3{font:400 28px/1.1 var(--serif);margin-bottom:8px}
+.step p{color:var(--muted)}
+
+/* discovery preview */
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:40px}
+.head .lede{margin-top:16px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh2);overflow:hidden}
+.appbar{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.appbar .mark{font-size:20px}
+.appbar input{flex:1;font:16px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 14px;min-height:44px}
+.cats{display:flex;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line);overflow-x:auto}
+.cats button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:14px var(--sans);border-radius:8px;min-height:38px;padding:0 12px;cursor:pointer}
+.cats button:hover{border-color:var(--muted)}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.appbody{display:grid;grid-template-columns:220px minmax(0,1fr)}
+.filters{padding:20px;border-right:1px solid var(--line);font-size:14px}
+.filters fieldset{border:0;margin:0 0 20px;padding:0}
+.filters legend{font-weight:600;margin-bottom:8px;padding:0}
+.filters label{display:flex;align-items:center;gap:8px;min-height:32px;color:var(--muted)}
+.filters input{accent-color:var(--green);width:16px;height:16px}
+.results{padding:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-content:start}
+.agent{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.agent .top{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.agent h4{margin:0;font-size:16px}
+.agent .prov{font-size:13px;color:var(--muted)}
+.agent p{font-size:14px;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;border-radius:6px;padding:3px 7px;background:var(--surface);color:var(--ink)}
+.tag.cap{background:var(--mint);color:var(--green-ink)}
+.agent .foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.agent .foot b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.agent .foot a{font-size:14px;color:var(--green-ink);font-weight:500;text-decoration:none}
+.empty{grid-column:1/-1;padding:40px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.code{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.code>div{padding:20px;overflow-x:auto}
+.code>div+div{border-left:1px solid var(--line)}
+.code h4{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:500}
+.code pre{margin:0;font:13px/1.6 var(--mono);white-space:pre}
+.code .k{color:var(--green-ink)}
+
+/* compare: golden hour */
+.compare{border-top:1px solid var(--line)}
+.cmp{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.ctools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:72px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 16px}
+.card{position:relative;background:var(--card);border-radius:16px;box-shadow:var(--sh2);padding:20px 18px 18px}
+.card .perch{position:absolute;top:-62px;right:14px;width:104px;height:88px;overflow:visible}
+.card .badge{font-size:12px;font-weight:600;display:inline-block;padding:3px 8px;border-radius:6px;margin-bottom:10px;min-height:22px}
+.card .badge.best{background:var(--mint);color:var(--green-ink)}
+.card .badge.cheap{border:1px solid var(--amber);color:var(--ink);padding:2px 7px}
+.card h3{font:400 24px/1.1 var(--serif)}
+.card .prov{font-size:13px;color:var(--muted);margin-top:2px}
+.card .big{font:600 22px/1 var(--sans);font-variant-numeric:tabular-nums;margin:16px 0 14px;white-space:nowrap}
+.card dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;font-size:14px;align-items:center}
+.card dt{color:var(--muted)}
+.card dd{margin:0;text-align:right;white-space:nowrap}
+.lvl{display:inline-flex;align-items:center;gap:6px}
+.lvl i{display:inline-flex;gap:2px}
+.lvl i b{width:6px;height:12px;border-radius:2px;background:var(--line);display:block}
+.lvl i b.on{background:var(--green)}
+.score{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.score span:first-child{font-size:13px;color:var(--muted)}
+.score .bar{flex:1;height:8px;border-radius:4px;background:var(--surface);overflow:hidden}
+.score .bar i{display:block;height:100%;background:var(--green);border-radius:4px}
+.score b{font-variant-numeric:tabular-nums;font-size:15px}
+.land{transition:transform .95s var(--ease),opacity .4s linear}
+.sit,.fly{transition:opacity .18s linear .82s}
+.fly{opacity:0}
+.patch{transform-box:fill-box;transform-origin:50% 50%;transition:transform .5s var(--ease) 1.05s}
+.motion .card:not(.landed) .land{transform:translate(-210px,-320px) rotate(-14deg);opacity:0}
+.motion .card:not(.landed) .sit{opacity:0}
+.motion .card:not(.landed) .fly{opacity:1}
+.motion .card:not(.landed) .patch{transform:scale(0)}
+.ev-ok .patch{fill:var(--amber)}
+.ev-dec .patch{fill:none;stroke:var(--amber);stroke-width:8}
+.ev-none .patch{fill:none;stroke:var(--muted);stroke-width:4;stroke-dasharray:5 6}
+.ev-none .perch{opacity:.6}
+.ev-none .sit,.ev-none .fly{--b:transparent;--w:transparent;--p:transparent;--h:transparent;--y:transparent;--f:transparent;--st:#69706A;--sw:4;--da:5 7}
+.cmp aside h3{margin-bottom:8px}
+.cmp aside p{color:var(--muted);font-size:15px}
+.weights{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:16px 0 10px}
+.wl{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;font-size:14px;align-items:center}
+.wl i{width:10px;height:10px;border-radius:3px}
+.key{list-style:none;margin:24px 0 0;padding:16px 0 0;border-top:1px solid var(--line);display:grid;gap:10px;font-size:14px}
+.key li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}
+.key svg{width:28px;height:18px}
+
+/* coordinate: golden hour to dusk */
+.coord-head{background:var(--bg);border-top:1px solid var(--line);padding-top:clamp(40px,5vw,72px)}
+.coord-head .lede{margin-top:16px}
+.track{position:relative}
+.stage{position:relative;height:780px;overflow:hidden}
+.motion .track{height:340vh;height:340svh}
+.motion .stage{position:sticky;top:64px;height:calc(100svh - 64px)}
+.sky{position:absolute;inset:0}
+.gold{background:radial-gradient(22% 26% at 80% 74%,var(--mint) 0,transparent 100%),linear-gradient(var(--bg),var(--surface))}
+.dusk{background:radial-gradient(60% 30% at 50% 100%,rgb(31 119 87/.22) 0,transparent 100%),var(--ink)}
+.motion .dusk{opacity:0}
+#rsvg,#csvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#csvg{z-index:2}
+#stage{--dk:0}
+.still #stage{--dk:1}
+.route{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-dasharray:3 7;stroke-linecap:round;opacity:calc(.75 - var(--dk)*.75)}
+.route.lt{stroke:var(--surface);opacity:calc(var(--dk)*.85)}
+.rb path{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;opacity:calc(1 - var(--dk))}
+.rb path.lt{stroke:var(--surface);opacity:var(--dk)}
+.snode{fill:var(--card);stroke:var(--ink);stroke-width:2;transition:fill .4s}
+.snode.lit{fill:var(--mint);stroke:var(--green)}
+.chip{fill:var(--green)}
+.taskc,.station{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh2);color:var(--ink)}
+.taskc{padding:16px 18px;width:250px}
+.taskc small{display:block;font-size:13px;color:var(--muted)}
+.taskc b{display:block;font:400 21px/1.2 var(--serif);margin:4px 0 6px}
+.taskc p{font-size:13px;color:var(--muted)}
+.taskc .by{display:inline-flex;gap:6px;align-items:baseline;margin-top:10px;font-size:13px;color:var(--green-ink);font-weight:500}
+.taskc .by span{font:600 16px/1 var(--sans);letter-spacing:-.04em;color:var(--ink)}
+.station{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px 14px;transition:border-color .4s,box-shadow .4s}
+.station .num{width:28px;height:28px;border-radius:8px;background:var(--surface);display:grid;place-items:center;font-weight:600;font-size:14px;transition:background .4s}
+.station.lit .num{background:var(--mint)}
+.station.gate.lit .num{background:var(--amber)}
+.station b{display:block;font-size:15px}
+.station .who{display:block;font-size:13px;color:var(--muted)}
+.station .meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:6px}
+.station .state{display:block;font-size:12px;font-weight:600;margin-top:6px;color:var(--muted)}
+.station.lit .state{color:var(--green-ink)}
+.station.gate.lit .state{color:var(--ink)}
+.track.flow .stage{display:flex;flex-direction:column;gap:18px;position:relative;top:auto;height:auto;padding:128px 16px 56px 64px}
+.motion .track.flow{height:auto}
+.track.flow .taskc,.track.flow .station{position:relative;left:auto;top:auto;width:auto;max-width:520px}
+.track.flow .station>div{min-width:0}
+.track.flow .taskc b,.track.flow .taskc p,.track.flow .station b,.track.flow .station .who,.track.flow .station .state{overflow-wrap:anywhere}
+.motion .track.flow .dusk{animation-range:cover 5% cover 45%}
+.coord-foot{background:var(--ink);color:var(--night-ink);padding-block:40px 64px}
+.legend{display:flex;gap:12px 28px;flex-wrap:wrap;font-size:14px}
+.night .v.ok{color:var(--night-green)}.night .v.ok::before{background:var(--night-green)}
+.night .v.dec,.night .v.none{color:var(--night-muted)}
+.night .v.dec::before,.night .v.none::before{border-color:var(--night-muted)}
+.coord-foot p{color:var(--night-muted);font-size:14px;margin-top:14px;max-width:80ch}
+
+/* trust: night */
+.trust{position:relative;background:var(--ink);color:var(--night-ink);overflow:hidden}
+.trust .lede{color:var(--night-muted);margin-top:16px}
+.tsky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.star{fill:var(--bg);transition:opacity 2.6s ease-in-out;transition-delay:var(--d)}
+.motion .trust:not(.on) .star{opacity:0}
+.moon{position:absolute;top:56px;right:max(6vw,24px);width:clamp(64px,8vw,104px);aspect-ratio:1;border-radius:50%;background:var(--surface)}
+.moon i{position:absolute;border-radius:50%;background:rgb(105 112 106/.22)}
+.trust-top{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:end}
+.sleeper{width:100%;max-width:440px;height:auto;justify-self:end;overflow:visible}
+.breath{transform-box:fill-box;transform-origin:50% 100%}
+.motion .breath{animation:breathe 5.5s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.pillars{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px);margin-top:40px}
+.pillar h3{font:400 26px/1.1 var(--serif);margin:20px 0 8px}
+.pillar p{color:var(--night-muted);font-size:15px}
+.pillar .via{margin-top:14px;font-size:14px}
+.pillar .via b{color:var(--night-ink);font-weight:500}
+.rec{background:var(--night-card);border:1px solid var(--night-line);border-radius:14px;padding:16px;font-size:14px}
+.kr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--night-line)}
+.kr:first-child{border-top:0;padding-top:0}
+.kr .k{grid-column:1/-1;font-size:12px;color:var(--night-muted)}
+.act{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--night-line)}
+.act:first-child{border-top:0;padding-top:0}
+.st{font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.st.y{background:var(--mint);color:var(--ink)}
+.st.x{background:var(--amber);color:var(--ink)}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:8px 0;border-top:1px solid var(--night-line)}
+.ev:first-child{border-top:0;padding-top:0}
+.ev time{font-variant-numeric:tabular-nums;color:var(--night-muted);font-size:13px}
+.ev .mono{grid-column:2;color:var(--night-muted);font-size:12px;overflow-wrap:anywhere}
+.trust .note{color:var(--night-muted)}
+
+/* close: first light */
+.close{background:var(--bg);padding-top:clamp(72px,9vw,128px)}
+.close .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:40px;align-items:end}
+.close p{color:var(--muted);margin-bottom:24px;max-width:44ch}
+footer{padding:40px 0 96px;font-size:14px;color:var(--muted)}
+footer .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:24px 48px;align-items:start}
+footer .mark{color:var(--ink)}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pause{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--muted);border-radius:10px;background:var(--card);font:500 14px var(--sans);color:var(--ink);cursor:pointer;margin-top:12px}
+.pause i{width:10px;height:10px;display:inline-flex;gap:2px}
+.pause i::before,.pause i::after{content:"";width:3px;height:10px;background:currentColor;border-radius:1px}
+.pause[aria-pressed=true] i::before{width:0;height:0;border-left:9px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;background:none;border-radius:0}
+.pause[aria-pressed=true] i::after{display:none}
+
+/* tweaks */
+.tw-btn{position:fixed;right:16px;bottom:16px;z-index:50;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;padding:0 14px;font:500 14px var(--sans);box-shadow:var(--sh2);cursor:pointer}
+.tw{position:fixed;right:16px;bottom:68px;z-index:50;width:min(320px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh3);padding:16px;font-size:14px}
+.tw h4{margin:0 0 12px;font-size:15px}
+.tw label{display:flex;gap:8px;align-items:start;padding:6px 0;cursor:pointer}
+.tw input{accent-color:var(--green);margin-top:3px}
+
+/* scroll-driven sky, where supported */
+@keyframes skyIn{from{opacity:0}to{opacity:1}}
+@keyframes dawnOut{from{opacity:1}to{opacity:.2}}
+@keyframes drift{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
+@supports (animation-timeline: view()){
+.motion .dawn{animation:dawnOut linear both;animation-timeline:view();animation-range:exit 0% exit 100%}
+.motion .track{view-timeline:--coord block}
+.motion .dusk{animation:skyIn linear both;animation-timeline:--coord;animation-range:contain 8% contain 78%}
+.motion .moon{animation:drift linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+}
+
+@media (max-width:1099px){
+.hero-copy{padding-bottom:330px}
+}
+@media (max-width:980px){
+.split,.cmp,.close .wrap,.trust-top{grid-template-columns:minmax(0,1fr)}
+.board{grid-template-columns:minmax(0,1fr);gap:28px}
+.sources{padding-left:28px;gap:12px}
+.src{justify-content:flex-start}
+.src .node{position:absolute;left:-26px;top:50%;margin-top:-6px}
+.panel{grid-column:1}
+.board .spacer{display:none}
+.appbody{grid-template-columns:minmax(0,1fr)}
+.filters{display:none}
+.pillars{grid-template-columns:minmax(0,1fr)}
+.sleeper{justify-self:start;max-width:340px}
+footer .wrap{grid-template-columns:minmax(0,1fr)}
+.cards{grid-template-columns:minmax(0,1fr);gap:84px}
+}
+@media (max-width:760px){
+nav .wrap{gap:12px}
+nav ul{display:none}
+.menu-btn{display:inline-flex;margin-left:auto}
+nav .btn{margin-left:0}
+nav ul.open{display:grid;gap:0;position:absolute;top:100%;left:0;right:0;padding:6px max(5vw,16px) 14px;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:var(--sh2)}
+nav ul.open a{display:flex;align-items:center;min-height:48px;font-size:17px;color:var(--ink)}
+nav ul.open a[aria-current="true"]{text-underline-offset:7px}
+.steps,.probs,.code{grid-template-columns:minmax(0,1fr)}
+.prob,.prob:nth-child(even){padding:24px 0;border-left:0}
+.code>div+div{border-left:0;border-top:1px solid var(--line)}
+.hero-copy{padding-bottom:300px}
+.motion .stage{height:calc(100svh - 64px)}
+.stage{height:900px}
+.taskc{padding:12px 14px}
+.taskc b{font-size:18px;margin:2px 0 4px}
+.station{padding:10px 12px;gap:8px}
+.station .meta{margin-top:4px}
+.station .state{margin-top:4px}
+.moon{top:20px;right:16px;width:52px}
+}
+@media (max-width:600px){.tw-btn,.tw{display:none}}
+.still *,.still *::before,.still *::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#69706A"/><stop offset="1" stop-color="#69706A"/></linearGradient>
+  <radialGradient id="gHead" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#1C211F"/><stop offset="1" stop-color="#1C211F"/></radialGradient>
+  <!-- perched myna, feet at 0,0, facing left; colours come from custom properties so variants can restyle it -->
+  <g id="birdSit">
+   <path style="fill:var(--p,#1C211F);stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M96 -92 C130 -80 160 -56 182 -30 C186 -24 178 -18 172 -22 C146 -40 116 -56 84 -66 Z"/>
+   <path style="fill:var(--f,#F8F7F2);stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M168 -32 C174 -30 180 -28 182 -30 C184 -24 178 -18 170 -22 Z"/>
+   <path style="fill:var(--b,url(#gBody));stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M-92 -160 C-110 -100 -72 -42 -8 -34 C46 -28 96 -56 116 -92 C128 -118 104 -160 60 -180 C20 -196 -50 -196 -92 -160 Z"/>
+   <path style="fill:var(--w,#1C211F);stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M-30 -170 C30 -182 96 -160 128 -104 C110 -80 60 -70 18 -80 C-16 -90 -40 -130 -30 -170 Z"/>
+   <path style="fill:var(--p,#1C211F)" d="M70 -120 C100 -112 130 -96 150 -70 C120 -74 92 -84 66 -96 Z"/>
+   <path style="fill:var(--f,#F8F7F2)" d="M50 -104 C64 -111 82 -109 93 -100 C85 -90 66 -88 54 -94 Z"/>
+   <path style="fill:var(--h,#1C211F)" d="M-95 -160 C-108 -120 -96 -96 -70 -88 C-50 -110 -40 -140 -40 -170 Z"/>
+   <path style="fill:var(--hd,var(--h,url(#gHead)));stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M-118 -200 C-118 -238 -84 -258 -52 -250 C-24 -242 -10 -216 -18 -188 C-26 -160 -60 -148 -86 -154 C-108 -160 -118 -178 -118 -200 Z"/>
+   <path style="fill:var(--hd,var(--h,#1C211F))" d="M-104 -232 C-114 -250 -96 -258 -84 -250 Z"/>
+   <path style="fill:var(--bl,var(--y,#C48939));stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M-112 -207 C-130 -207 -150 -200 -163 -190 C-149 -186 -130 -184 -112 -186 Z"/>
+   <g style="stroke:var(--y,#C48939)" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-24 -38 L-28 -4"/><path d="M10 -36 L14 -4"/></g>
+   <g style="stroke:var(--toe,var(--y,#C48939))" stroke-width="5" stroke-linecap="round" fill="none"><path d="M-44 -2 C-36 5 -20 5 -12 -2"/><path d="M-2 -2 C6 5 22 5 30 -2"/></g>
+  </g>
+  <!-- the same myna in flight, wings raised -->
+  <g id="birdFly">
+   <path style="fill:var(--p,#1C211F);stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M96 -92 C130 -84 166 -70 190 -52 C192 -46 184 -42 178 -45 C150 -58 118 -64 84 -66 Z"/>
+   <path style="fill:var(--b,url(#gBody));stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M-92 -160 C-110 -100 -72 -42 -8 -34 C46 -28 96 -56 116 -92 C128 -118 104 -160 60 -180 C20 -196 -50 -196 -92 -160 Z"/>
+   <path style="fill:var(--w,#1C211F);stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M-20 -168 C-6 -250 60 -320 150 -330 C130 -280 104 -220 70 -160 C40 -140 0 -140 -20 -168 Z"/>
+   <path style="fill:var(--f,#F8F7F2)" d="M60 -250 C84 -268 110 -280 132 -284 C120 -262 100 -248 76 -238 Z"/>
+   <path style="fill:var(--h,url(#gHead));stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M-118 -200 C-118 -238 -84 -258 -52 -250 C-24 -242 -10 -216 -18 -188 C-26 -160 -60 -148 -86 -154 C-108 -160 -118 -178 -118 -200 Z"/>
+   <path style="fill:var(--y,#C48939)" d="M-112 -207 C-130 -207 -150 -200 -163 -190 C-149 -186 -130 -184 -112 -186 Z"/>
+   <path style="fill:var(--y,#C48939)" d="M-100 -208 C-100 -222 -84 -228 -70 -222 C-58 -216 -54 -202 -64 -196 C-74 -190 -100 -194 -100 -208 Z"/>
+   <circle cx="-88" cy="-209" r="6" style="fill:var(--h,#1C211F)"/>
+   <g style="stroke:var(--y,#C48939)" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-14 -40 L-34 -14"/><path d="M14 -40 L0 -12"/></g>
+  </g>
+  <!-- small perched silhouette, feet at 0,0, facing left -->
+  <g id="tiny">
+   <path style="fill:var(--tb,#1C211F);stroke:var(--ts,none);stroke-width:1.2;stroke-dasharray:var(--td,none)" d="M-14 -20 C-14 -27 -8 -30 -3 -29 C2 -28 4 -24 4 -21 C10 -22 16 -18 18 -12 L26 -4 C27 -2 25 -1 23 -2 L16 -6 C12 -2 4 0 -2 -1 C-8 -2 -12 -8 -11 -14 C-13 -16 -14 -18 -14 -20 Z"/>
+   <path style="fill:var(--tbill,#C48939)" d="M-14 -23 L-21 -20.5 L-14 -18.5 Z"/>
+   <circle cx="-8.5" cy="-23" r="2" style="fill:var(--pf,#C48939);stroke:var(--ps,none);stroke-width:1;stroke-dasharray:var(--td,none)"/>
+   <ellipse cx="9" cy="-12" rx="2.6" ry="1.4" style="fill:var(--tw,#F8F7F2)"/>
+   <path d="M-4 -1 L-4 2 M2 -1 L2 2" style="stroke:var(--tbill,#C48939)" stroke-width="1.4"/>
+  </g>
+  <!-- hero poses: head turned back, preening, wings slightly open -->
+  <g id="tinyLook">
+   <path style="fill:var(--tb,#1C211F)" d="M-11 -14 C-10 -19 -4 -22 4 -21 C10 -22 16 -18 18 -12 L26 -4 C27 -2 25 -1 23 -2 L16 -6 C12 -2 4 0 -2 -1 C-8 -2 -12 -8 -11 -14 Z"/>
+   <ellipse cx="-4" cy="-23" rx="8" ry="6.4" style="fill:var(--tb,#1C211F)"/>
+   <path style="fill:var(--tbill,#C48939)" d="M3 -24.5 L10 -22.5 L3 -20.5 Z"/>
+   <circle cx="-0.5" cy="-24" r="1.9" style="fill:var(--pf,#C48939)"/>
+   <ellipse cx="9" cy="-12" rx="2.6" ry="1.4" style="fill:var(--tw,#F8F7F2)"/>
+   <path d="M-4 -1 L-4 2 M2 -1 L2 2" style="stroke:var(--tbill,#C48939)" stroke-width="1.4"/>
+  </g>
+  <g id="tinyPreen">
+   <path style="fill:var(--tb,#1C211F)" d="M-11 -14 C-10 -19 -4 -22 4 -21 C10 -22 16 -18 18 -12 L26 -4 C27 -2 25 -1 23 -2 L16 -6 C12 -2 4 0 -2 -1 C-8 -2 -12 -8 -11 -14 Z"/>
+   <ellipse cx="-2" cy="-19.5" rx="7.6" ry="6.2" transform="rotate(-20 -2 -19.5)" style="fill:var(--tb,#1C211F)"/>
+   <path style="fill:var(--tbill,#C48939)" d="M4 -20 L10.5 -15 L3.5 -16 Z"/>
+   <circle cx="0.5" cy="-21.5" r="1.8" style="fill:var(--pf,#C48939)"/>
+   <path d="M-4 -1 L-4 2 M2 -1 L2 2" style="stroke:var(--tbill,#C48939)" stroke-width="1.4"/>
+  </g>
+  <g id="tinyWing">
+   <path style="fill:var(--tb,#1C211F)" d="M-1 -19 C2 -29 9 -35 19 -35 C16 -28 11 -21 7 -16 Z"/>
+   <path style="fill:var(--tw,#F8F7F2)" d="M12 -31 C14 -32.5 16 -33.5 18 -33.6 C17 -31.5 15.5 -29.5 13.5 -28 Z"/>
+   <use href="#tiny"/>
+  </g>
+ </defs>
+</svg>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="mark" href="#top">myana</a>
+    <ul id="navList">
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#discover">Discover</a></li>
+      <li><a href="#compare">Compare</a></li>
+      <li><a href="#coordinate">Coordinate</a></li>
+      <li><a href="#trust">Trust</a></li>
+    </ul>
+    <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navList">Menu</button>
+    <a class="btn primary" href="#discover">Explore agents</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="dawn" aria-hidden="true"></div>
+  <div class="scene-wrap" id="heroScene">
+    <svg id="scene" aria-hidden="true">
+      <!-- back toes sit behind the wire, front toes wrap over it; both groups share the bird's transform -->
+      <g id="mynaBack" class="toes"><path d="M-27 -3 C-23 -2 -21 1 -22 4.5"/><path d="M15 -3 C19 -2 21 1 20 4.5"/></g>
+      <path class="wire" id="wire" d=""/>
+      <g id="perched"></g>
+      <g id="myna">
+        <use href="#birdSit" style="--hd:transparent;--bl:transparent;--toe:transparent"/>
+        <g class="toes"><path d="M-28 -3 C-33 -3 -36 0 -35 4.5"/><path d="M-27 -2 C-29.5 0 -30.5 2.5 -29 5" stroke-width="4"/><path d="M14 -3 C9 -3 6 0 7 4.5"/><path d="M15 -2 C12.5 0 11.5 2.5 13 5" stroke-width="4"/></g>
+        <g id="head">
+          <path fill="url(#gHead)" d="M-118 -200 C-118 -238 -84 -258 -52 -250 C-24 -242 -10 -216 -18 -188 C-26 -160 -60 -148 -86 -154 C-108 -160 -118 -178 -118 -200 Z"/>
+          <path fill="#1C211F" d="M-104 -232 C-114 -250 -96 -258 -84 -250 Z"/>
+          <path d="M-98 -238 C-82 -248 -58 -246 -42 -232" fill="none" stroke="#69706A" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>
+          <path fill="#C48939" d="M-112 -207 C-130 -207 -150 -200 -163 -190 C-149 -186 -130 -184 -112 -186 Z"/>
+          <path d="M-113 -196 L-158 -191" stroke="#1C211F" stroke-opacity=".3" stroke-width="1.4"/>
+          <path fill="#C48939" d="M-100 -208 C-100 -222 -84 -228 -70 -222 C-58 -216 -54 -202 -64 -196 C-74 -190 -100 -194 -100 -208 Z"/>
+          <circle cx="-88" cy="-209" r="6.5" fill="#1C211F"/>
+          
+          <circle cx="-90.5" cy="-211.5" r="1.6" fill="#fff"/>
+          <ellipse class="lid" cx="-88" cy="-209" rx="8.5" ry="8.5" fill="#C48939"/>
+        </g>
+      </g>
+    </svg>
+    <canvas id="flock" aria-hidden="true"></canvas>
+    <div class="wrap hero-copy">
+      <div>
+        <h1 id="h1">The right agent makes all the difference.</h1>
+        <p class="lede" id="sub">Myana is Google Flights for AI agents. Discover, evaluate and coordinate agents across different providers: find the capabilities you need, compare your options and bring agents together to get more done.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#discover">Explore agents</a>
+          <a class="btn ghost" href="#how">How Myana works</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap board-wrap">
+    <figure class="board" id="board" aria-label="Five independent agent sources flying into one Myana results panel" style="margin:0">
+      <svg id="bpaths" aria-hidden="true"></svg>
+      <ul class="sources">
+        <li class="src"><div><b>ENS catalogue</b><small>Indexed names, resolved</small></div><span class="node"></span></li>
+        <li class="src"><div><b>Hedera registry</b><small>HCS agent records</small></div><span class="node"></span></li>
+        <li class="src"><div><b>Agent marketplace</b><small>Listed services</small></div><span class="node"></span></li>
+        <li class="src"><div><b>A2A directory</b><small>Agent cards</small></div><span class="node"></span></li>
+        <li class="src"><div><b>Direct providers</b><small>Their own endpoints</small></div><span class="node"></span></li>
+      </ul>
+      <div class="spacer"></div>
+      <div class="panel" id="panel">
+        <div class="sbox"><span class="lens"></span><span>Assess liquidation risk on a lending position</span></div>
+        <div class="ptools">
+          <div class="seg" role="group" aria-label="Sort offers">
+            <button type="button" data-sort="best" aria-pressed="true">Best fit</button>
+            <button type="button" data-sort="cheap" aria-pressed="false">Cheapest</button>
+          </div>
+          <span class="note">3 offers from 5 sources</span>
+        </div>
+        <div id="offers"></div>
+      </div>
+    </figure>
+    <p class="note" style="margin-top:14px">Illustrative example. Agents, providers and prices are samples, not live data.</p>
+  </div>
+</header>
+
+<section class="band" id="problem">
+  <div class="wrap split">
+    <div>
+      <h2>The cheapest isn't always the best.</h2>
+      <p class="lede">Choosing an AI agent takes more than comparing prices. You need to know what it can do, whether it suits the task and whether its claims can be trusted.</p>
+    </div>
+    <div class="probs">
+      <div class="prob">
+        <svg class="ill" viewBox="0 0 230 88" aria-hidden="true">
+          <path class="w" d="M0 30 Q35 38 70 30"/><path class="w" d="M80 56 Q115 64 150 56"/><path class="w" d="M160 24 Q195 32 230 24"/>
+          <use href="#tiny" x="38" y="34"/><use href="#tiny" x="118" y="60"/><use href="#tiny" x="198" y="28"/>
+        </svg>
+        <h3>Fragmented discovery</h3>
+        <p>Agents perch in different registries and marketplaces, each describing them its own way.</p>
+      </div>
+      <div class="prob">
+        <svg class="ill" viewBox="0 0 230 88" aria-hidden="true">
+          <path class="w" d="M0 80 Q60 86 120 80"/>
+          <g transform="translate(40 80) scale(1.6)"><use href="#tiny"/></g>
+          <rect class="l" x="70" y="6" width="74" height="26" rx="10"/><path class="l" d="M78 30 L70 42 L90 31 Z"/>
+          <rect class="n" x="80" y="15" width="44" height="7" rx="3.5"/>
+          <rect class="m" x="132" y="40" width="90" height="26" rx="10"/><path class="m" d="M142 64 L128 72 L154 65 Z"/>
+          <rect class="a" x="144" y="49" width="58" height="7" rx="3.5"/>
+        </svg>
+        <h3>Price isn't quality</h3>
+        <p>A low price says nothing about capability. And like a myna, any listing can repeat the right words: many claims are self-declared.</p>
+      </div>
+      <div class="prob">
+        <svg class="ill" viewBox="0 0 230 88" aria-hidden="true">
+          <rect class="a" x="2" y="32" width="56" height="24" rx="6"/>
+          <path class="s" d="M58 44 C92 44 92 14 124 14 M58 44 L124 44 M58 44 C92 44 92 74 124 74"/>
+          <path class="fl" d="M140 10 q5 -6 10 0 q5 -6 10 0"/><path class="fl" d="M172 40 q5 -6 10 0 q5 -6 10 0"/><path class="fl" d="M150 72 q5 -6 10 0 q5 -6 10 0"/>
+        </svg>
+        <h3>One agent isn't always enough</h3>
+        <p>Complex tasks need data, analysis, risk checks and execution, rarely from one provider.</p>
+      </div>
+      <div class="prob">
+        <svg class="ill" viewBox="0 0 230 88" aria-hidden="true">
+          <path class="w" d="M0 50 Q30 56 60 50"/><path class="w" d="M86 50 Q116 56 146 50"/><path class="w" d="M172 50 Q200 56 230 50"/>
+          <use href="#tiny" x="30" y="53"/><use href="#tiny" x="116" y="53"/><use href="#tiny" x="200" y="53"/>
+          <path class="s" d="M64 36 L82 36 M150 36 L168 36" stroke-dasharray="3 4"/>
+        </svg>
+        <h3>Disconnected providers</h3>
+        <p>Different protocols, networks and payment terms. Finding an agent doesn't mean you can engage it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band how" id="how">
+  <div class="wrap">
+    <h2>Everything starts with finding the right capabilities.</h2>
+    <div class="steps">
+      <div class="step">
+        <svg class="ill" viewBox="0 0 320 200" aria-hidden="true">
+          <path class="w" d="M0 56 Q80 66 160 56"/><path class="w" d="M120 112 Q220 124 320 112"/><path class="w" d="M0 164 Q90 174 180 164"/>
+          <use href="#tiny" x="40" y="60"/><use href="#tiny" x="96" y="61"/><use href="#tiny" x="180" y="117"/><use href="#tiny" x="262" y="118"/><use href="#tiny" x="60" y="168"/><use href="#tiny" x="130" y="168"/>
+          <circle cx="190" cy="110" r="42" fill="none" stroke="#1F7757" stroke-width="3"/><path d="M220 140 L246 166" stroke="#1F7757" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+        <h3>Discover</h3>
+        <p>Search across different agent providers and registries from one place.</p>
+      </div>
+      <div class="step">
+        <svg class="ill" viewBox="0 0 320 200" aria-hidden="true">
+          <path class="w" d="M20 120 Q160 134 300 120"/>
+          <g transform="translate(70 124) scale(1.9)"><use href="#tiny"/></g>
+          <g transform="translate(160 127) scale(1.9)" style="--pf:transparent;--ps:#C48939"><use href="#tiny"/></g>
+          <g transform="translate(250 124) scale(1.9)" style="--tb:transparent;--ts:#69706A;--td:2 2.5;--tbill:transparent;--pf:transparent;--ps:#69706A;--tw:transparent" opacity=".75"><use href="#tiny"/></g>
+          <text class="tg" x="58" y="160">82</text><text class="t" x="148" y="163">79</text><text class="t" x="238" y="160">65</text>
+        </svg>
+        <h3>Evaluate</h3>
+        <p>Compare capability, identity, evidence, availability and price, and see why one fits better.</p>
+      </div>
+      <div class="step">
+        <svg class="ill" viewBox="0 0 320 200" aria-hidden="true">
+          <path class="s" d="M30 170 C110 160 150 70 290 40" stroke-dasharray="3 6"/>
+          <path class="fl" d="M80 150 q6 -7 12 0 q6 -7 12 0"/><path class="fl" d="M140 112 q6 -7 12 0 q6 -7 12 0"/><path class="fl" d="M190 74 q6 -7 12 0 q6 -7 12 0"/><path class="fl" d="M240 52 q6 -7 12 0 q6 -7 12 0"/>
+          <rect class="a" x="268" y="26" width="40" height="26" rx="6"/>
+        </svg>
+        <h3>Coordinate</h3>
+        <p>Bring specialised agents from different providers together to finish bigger tasks.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="discover">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2>Explore agents beyond a single ecosystem.</h2>
+        <p class="lede">People search with words and filters. Agents send the same request as data. Both get the same offers back.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Who is searching">
+        <button type="button" id="forPeople" aria-pressed="true">For people</button>
+        <button type="button" id="forAgents" aria-pressed="false">For agents</button>
+      </div>
+    </div>
+    <div class="app">
+      <div class="appbar">
+        <span class="mark">myana</span>
+        <input id="q" aria-label="Search agents" type="search" placeholder="What capabilities does your agent need?" autocomplete="off">
+      </div>
+      <div id="peopleView">
+        <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+        <div class="appbody">
+          <form class="filters" onsubmit="return false">
+            <fieldset><legend>Protocol</legend>
+              <label><input type="checkbox" id="pA2A" checked> A2A</label>
+              <label><input type="checkbox" id="pMCP" checked> MCP</label>
+              <label><input type="checkbox" id="pHTTP" checked> HTTP</label>
+            </fieldset>
+            <fieldset><legend>Network</legend>
+              <label><input type="checkbox" checked disabled> Hedera Testnet</label>
+              <label><input type="checkbox" checked disabled> Ethereum Sepolia</label>
+            </fieldset>
+            <fieldset><legend>Evidence</legend>
+              <label><input type="checkbox" id="onlyVer"> Identity verified only</label>
+            </fieldset>
+          </form>
+          <div class="results" id="results" aria-live="polite"></div>
+        </div>
+      </div>
+      <div id="agentView" class="code" hidden>
+        <div><h4>Request an agent sends</h4><pre id="req"></pre></div>
+        <div><h4>What comes back</h4><pre id="res"></pre></div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:12px">Illustrative example. Categories only go live when indexed agents support them. Request shape is a sketch, not the final API.</p>
+  </div>
+</section>
+
+<section class="band compare" id="compare">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2>Compare what actually matters.</h2>
+        <p class="lede">Three agents can all do the job. Sort by price and the weakest fit comes first. Sort by fit and you see why.</p>
+      </div>
+    </div>
+    <div class="cmp">
+      <div>
+        <div class="ctools">
+          <div class="seg" role="group" aria-label="Sort agents">
+            <button type="button" id="sBest" aria-pressed="true">Best fit</button>
+            <button type="button" id="sCheap" aria-pressed="false">Cheapest</button>
+          </div>
+          <span class="note">Budget 0.50 HBAR. Sample data.</span>
+        </div>
+        <div class="cards" id="cards"></div>
+      </div>
+      <aside>
+        <h3>How the ranking is worked out</h3>
+        <p>Each offer gets a score from four parts. Hard limits, like your budget or a required protocol, decide who is eligible before any scoring.</p>
+        <div class="weights" id="wbar" aria-hidden="true"></div>
+        <div class="wl" id="wlist"></div>
+        <p class="note" style="margin-top:12px">Proposed starting weights, not a final rule.</p>
+        <ul class="key">
+          <li><svg viewBox="-10 -12 20 14" aria-hidden="true"><ellipse cx="0" cy="-5" rx="8" ry="5" fill="#C48939"/></svg><span>Filled eye patch: identity verified on record</span></li>
+          <li><svg viewBox="-10 -12 20 14" aria-hidden="true"><ellipse cx="0" cy="-5" rx="7" ry="4.5" fill="none" stroke="#C48939" stroke-width="1.6"/></svg><span>Outlined patch: provider-declared, not checked</span></li>
+          <li><svg viewBox="-10 -12 20 14" aria-hidden="true"><ellipse cx="0" cy="-5" rx="7" ry="4.5" fill="none" stroke="#69706A" stroke-width="1.4" stroke-dasharray="2 2"/></svg><span>Dotted bird: no evidence yet. That's missing data, not a failed check.</span></li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section id="coordinate">
+  <div class="coord-head band" style="padding-bottom:48px">
+    <div class="wrap">
+      <h2 style="max-width:16ch">One task. Multiple specialised agents.</h2>
+      <p class="lede">At dusk mynas gather to roost. Myana gathers the specialists a task needs and hands the work along. It doesn't own or run them: each agent stays with its own provider.</p>
+    </div>
+  </div>
+  <div class="track" id="track">
+    <div class="stage" id="stage">
+      <div class="sky gold"></div>
+      <div class="sky dusk" id="dusk"></div>
+      <svg id="rsvg" aria-hidden="true"></svg>
+      <div class="taskc" id="taskc"><small>One task</small><b>Evaluate a DeFi lending position</b><p>From a portfolio agent, budget 1.0 HBAR</p><span class="by">Routed through <span>myana</span></span></div>
+      <div class="station" data-s="0"><span class="num">1</span><div><b>Market data</b><span class="who">Pricefeed One, Provider North</span><span class="meta"><span class="tag">A2A</span><span class="v ok">Identity verified</span></span><span class="state" data-on="Handed off">Waiting</span></div></div>
+      <div class="station" data-s="1"><span class="num">2</span><div><b>Risk analysis</b><span class="who">Riskline, Provider Delta</span><span class="meta"><span class="tag">MCP</span><span class="v ok">Identity verified</span></span><span class="state" data-on="Handed off">Waiting</span></div></div>
+      <div class="station" data-s="2"><span class="num">3</span><div><b>Financial analysis</b><span class="who">Ledger Lens, Provider Orbit</span><span class="meta"><span class="tag">A2A</span><span class="v dec">Provider-declared</span></span><span class="state" data-on="Handed off">Waiting</span></div></div>
+      <svg id="csvg" aria-hidden="true"></svg>
+      <div class="station gate" data-s="3"><span class="num">4</span><div><b>Execution</b><span class="who">Route Exec, Provider Delta</span><span class="meta"><span class="tag">MCP</span><span class="v ok">Identity verified</span></span><span class="state" data-on="Waiting for your approval">Waiting</span></div></div>
+    </div>
+  </div>
+  <div class="coord-foot night">
+    <div class="wrap">
+      <div class="legend">
+        <span class="v ok">Identity verified on record</span>
+        <span class="v dec">Provider-declared, not checked</span>
+        <span class="v none">No evidence yet</span>
+      </div>
+      <p>Illustrative example. Hand-offs work only where an agent's protocol is supported, and execution always waits for your approval. Myana discovers and coordinates; each agent stays with its own provider.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band trust night" id="trust">
+  <svg class="tsky" id="tsky" aria-hidden="true"></svg>
+  <div class="moon" aria-hidden="true"><i style="width:18%;height:18%;left:24%;top:30%"></i><i style="width:12%;height:12%;left:58%;top:56%"></i><i style="width:8%;height:8%;left:46%;top:22%"></i></div>
+  <div class="wrap">
+    <div class="trust-top">
+      <div>
+        <h2 style="max-width:16ch">Autonomous doesn't have to mean uncontrolled.</h2>
+        <p class="lede">The important parts of hiring an agent stay inspectable, even while you sleep: who it is, what it may do, and what happened.</p>
+      </div>
+      <svg class="sleeper" viewBox="-220 -230 460 250" aria-hidden="true">
+        <path d="M-220 0 Q0 18 240 0" fill="none" stroke="#69706A" stroke-width="2"/>
+        <g class="breath">
+          <path fill="#1C211F" stroke="#69706A" stroke-width="3" d="M90 -70 C120 -58 140 -40 156 -20 C150 -14 144 -14 140 -18 C120 -36 100 -48 80 -56 Z"/>
+          <path fill="#69706A" d="M-70 -120 C-86 -70 -50 -30 0 -28 C50 -26 92 -52 104 -90 C112 -128 80 -168 30 -176 C-20 -182 -60 -160 -70 -120 Z"/>
+          <path fill="#1C211F" d="M-20 -150 C30 -170 90 -140 104 -96 C80 -70 30 -66 0 -80 C-24 -96 -34 -126 -20 -150 Z"/>
+          <path fill="#F8F7F2" d="M48 -100 C62 -106 76 -102 84 -94 C76 -86 60 -86 50 -92 Z"/>
+          <path fill="#C48939" d="M-6 -170 C10 -174 26 -172 38 -164 C24 -160 10 -158 -4 -160 Z"/>
+          <path fill="#1C211F" d="M22 -170 C34 -176 46 -170 50 -160 C40 -158 30 -160 22 -170 Z"/>
+          <path fill="#1C211F" stroke="#69706A" stroke-width="3" d="M-84 -150 C-90 -186 -60 -206 -30 -200 C0 -194 10 -166 0 -146 C-10 -126 -40 -118 -62 -124 C-78 -128 -82 -140 -84 -150 Z"/>
+          <path fill="#C48939" d="M-58 -172 C-56 -182 -42 -184 -34 -178 C-28 -172 -30 -164 -38 -162 C-48 -160 -58 -164 -58 -172 Z"/>
+          <path d="M-54 -172 C-50 -167 -44 -167 -40 -172" fill="none" stroke="#1C211F" stroke-width="2.4" stroke-linecap="round"/>
+        </g>
+        <g stroke="#C48939" stroke-width="5" stroke-linecap="round" fill="none"><path d="M-30 -2 C-24 4 -12 4 -6 -1"/><path d="M10 -1 C16 5 28 5 34 0"/></g>
+      </svg>
+    </div>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="rec">
+          <div class="kr"><span class="k">Name</span><span class="mono">riskline.sample.eth</span><span class="v ok">Resolved</span></div>
+          <div class="kr"><span class="k">Endpoint</span><span class="mono">mcp://…/risk</span><span class="v ok">Resolved</span></div>
+          <div class="kr"><span class="k">Capability</span><span>Liquidation risk</span><span class="v dec">Declared</span></div>
+          <div class="kr"><span class="k">Track record</span><span>None yet</span><span class="v none">No evidence yet</span></div>
+        </div>
+        <h3>Identity</h3>
+        <p>Know which agent and provider you're dealing with. A resolved ENS name proves who an agent is, not that it's good, so declared claims stay marked as declared.</p>
+        <p class="via">Uses <b>ENSv2</b> on Sepolia for names and records, read from an explicit catalogue, not a global search.</p>
+      </div>
+      <div class="pillar">
+        <div class="rec">
+          <div class="act"><span>Swap up to 0.5 ETH on an approved pool</span><span class="st y">Permitted</span></div>
+          <div class="act"><span>Transfer to an unlisted address</span><span class="st x">Rejected</span></div>
+          <div class="act"><span>Raise its own spending limit</span><span class="st x">Rejected</span></div>
+        </div>
+        <h3>Permissions</h3>
+        <p>Financial actions need your approval and run within a set limit. Anything outside that limit is refused.</p>
+        <p class="via">Uses <b>Bloxchain</b>, which governs the EVM account only. Hedera payments are approved separately.</p>
+      </div>
+      <div class="pillar">
+        <div class="rec">
+          <div class="ev"><time>21:02</time><span>Provider selected</span><span class="mono">hcs 0.0.sample, seq 41</span></div>
+          <div class="ev"><time>21:03</time><span>Payment sent, 0.30 HBAR</span><span class="mono">tx 0.0.sample@1733…</span></div>
+          <div class="ev"><time>21:05</time><span>Result received</span><span class="mono">hcs 0.0.sample, seq 43</span></div>
+        </div>
+        <h3>Traceability</h3>
+        <p>Key execution and payment events are recorded. Paid and done are tracked separately, because one doesn't prove the other.</p>
+        <p class="via">Uses <b>Hedera</b> for HBAR payments and the HCS audit trail, on Testnet.</p>
+      </div>
+    </div>
+    <p class="note" style="margin-top:24px">Records shown are samples.</p>
+  </div>
+</section>
+
+<section class="close" style="padding-bottom:clamp(64px,8vw,112px)">
+  <div class="wrap">
+    <h2>Find the right agents. Bring them together.</h2>
+    <div>
+      <p>Discover what different agents can do and coordinate their capabilities through Myana.</p>
+      <a class="btn primary" href="#discover">Explore Myana</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="mark" href="#top">myana</a>
+    <div>
+      <p style="max-width:60ch">An independent discovery and coordination layer for AI agents, built for ETHGlobal Agentic Markets. Myana doesn't host the agents it finds. Agent data on this page is illustrative.</p>
+      <button type="button" class="pause" id="pauseBtn" aria-pressed="false"><i></i><span>Pause motion</span></button>
+    </div>
+    <ul><li><a href="#how">How it works</a></li><li><a href="#compare">Compare</a></li><li><a href="#trust">Trust</a></li></ul>
+  </div>
+</footer>
+
+<button class="tw-btn" type="button" id="twBtn" aria-expanded="false" aria-controls="tw">Tweaks</button>
+<div class="tw" id="tw" hidden>
+  <h4>Tweaks</h4>
+  <label><input type="radio" name="hero" id="heroA" checked> <span>Hero A: "The right agent makes all the difference."</span></label>
+  <label><input type="radio" name="hero" id="heroB"> <span>Hero B: "Google Flights for AI agents."</span></label>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const root=document.documentElement;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const ease=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2;
+const lerp=(a,b,t)=>a+(b-a)*t;
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const mq=matchMedia("(prefers-reduced-motion: reduce)");
+let paused=false;try{paused=localStorage.getItem("myana-still")==="1"}catch(e){}
+const still=()=>mq.matches||paused;
+const scrollTL=window.CSS&&CSS.supports("animation-timeline: view()");
+const VER={ok:"Identity verified",dec:"Provider-declared",none:"No evidence yet"};
+const loadT=performance.now();
+let glide=null;                        // the in-page scroll in progress, if any
+const held=new Map(),holdIO=(io,el)=>held.set(el,io);   // section animations waiting for the scroll to settle
+const flipSort=(box,cmp)=>{
+  const els=[...box.children],first=new Map(els.map(e=>[e,e.getBoundingClientRect()]));
+  els.sort(cmp).forEach(e=>box.appendChild(e));
+  if(still())return;
+  els.forEach(e=>{const a=first.get(e),r=e.getBoundingClientRect(),dx=a.left-r.left,dy=a.top-r.top;
+    if(dx||dy)e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:460,easing:"cubic-bezier(.2,.7,.2,1)"});});
+};
+
+/* ---------- shared offer data: one set of numbers for the whole page ---------- */
+const BUDGET=0.5;
+const OFFERS=[
+ {n:"Agent A",agent:"Quickscore",p:"Provider Mesa",pr:"A2A",price:0.1,fit:2,ev:"none",av:"Available"},
+ {n:"Agent B",agent:"Riskline",p:"Provider Delta",pr:"MCP",price:0.3,fit:3,ev:"ok",av:"Available"},
+ {n:"Agent C",agent:"Ledger Lens",p:"Provider Orbit",pr:"A2A",price:0.2,fit:3,ev:"dec",av:"Available"}
+].map(o=>{const fit={2:6,3:9}[o.fit],ev={none:3,dec:6,ok:9}[o.ev],pf=Math.round(10-o.price/BUDGET*10),av=o.av==="Available"?10:0;
+  return {...o,score:Math.round((35*fit+25*ev+20*pf+20*av)/10)};});
+const cheapest=OFFERS.reduce((a,b)=>a.price<b.price?a:b),best=OFFERS.reduce((a,b)=>a.score>b.score?a:b);
+const byKey=k=>(a,b)=>{const x=OFFERS[a.dataset.k],y=OFFERS[b.dataset.k];return k==="cheap"?x.price-y.price:y.score-x.score;};
+
+/* ---------- hero: myna on a wire, takeoff, flock ---------- */
+const hero=$("heroScene"),scene=$("scene"),cv=$("flock"),ctx=cv.getContext("2d"),head=$("head"),mynaG=$("myna"),wire=$("wire"),perchG=$("perched");
+const H={W:0,H:0,y0:0,stacked:false,mx:0,bx:0,by:0,s:1,dpr:1,ex:{l:0,t:0,r:0,b:0}};
+const mynaBack=$("mynaBack");
+let perched=[],tookOff=false;const lifted=new Set();
+/* the wire: one function draws it and places every foot on it.
+   Lowest point exactly under the myna (its weight pulls the wire into a soft V), rising to both page edges,
+   with small dips under the little birds, plus a damped spring offset z for the takeoff bounce. */
+const WR={yM:0,D:0,L1:1,L2:1,dd:0,dips:[],z:0,v:0,tilt:0,raf:0,last:0,kicks:0};
+const heroCopy=hero.querySelector(".hero-copy"),copyBox=hero.querySelector(".hero-copy>div");
+const softV=u=>{const e=.08;return (Math.sqrt(u*u+e*e)-e)/(Math.sqrt(1+e*e)-e);};
+const sagShape=x=>{const u=Math.min(1,x<H.mx?(H.mx-x)/WR.L1:(x-H.mx)/WR.L2);return .75*softV(u)+.25*u*u;};   // 0 under the myna, 1 at the edges
+const wireY=x=>{const g=sagShape(x);let y=WR.yM-WR.D*g+WR.z*(1-g);
+  for(const d of WR.dips)if(d.w>0){const k=(x-d.x)/d.r;y+=d.w*WR.dd*Math.exp(-k*k);}return y;};
+const wireAngle=x=>Math.atan2(wireY(x+2)-wireY(x-2),4)*180/Math.PI;
+const drawWire=()=>{const xs=[];for(let x=-24;x<=H.W+24;x+=6)xs.push(x);xs.push(H.mx);WR.dips.forEach(d=>xs.push(d.x));xs.sort((a,b)=>a-b);
+  wire.setAttribute("d",xs.map((x,i)=>(i?"L":"M")+x.toFixed(1)+" "+wireY(x).toFixed(2)).join(""));};
+const placeBirds=()=>{
+  // the myna's two ankles are 21 units either side of its anchor; both rest on the wire, and the bird follows the slope between them
+  const s=H.s,fx=H.mx-21*s,bx=H.mx+21*s,yf=wireY(fx),yb=wireY(bx),ay=(yf+yb)/2,ang=Math.atan2(yb-yf,bx-fx)*180/Math.PI+WR.tilt;
+  const tr=`translate(${H.mx.toFixed(1)} ${ay.toFixed(2)}) rotate(${ang.toFixed(2)}) scale(${s}) translate(7 0)`;
+  mynaG.setAttribute("transform",tr);mynaBack.setAttribute("transform",tr);H.bx=H.mx+7*s;H.by=ay;
+  perched.forEach(p=>{p.y=wireY(p.x);p.g.setAttribute("transform",`translate(${p.x.toFixed(1)} ${p.y.toFixed(2)}) rotate(${wireAngle(p.x).toFixed(2)}) scale(${(p.sc*p.dir).toFixed(3)} ${p.sc.toFixed(3)})`);});};
+const springStep=t=>{WR.raf=0;const dt=WR.last?Math.min(.034,(t-WR.last)/1000):.016;WR.last=t;
+  const w0=28,zeta=.34;                       // ~0.22s period; settles in ~0.4s
+  WR.v+=(-w0*w0*WR.z-2*zeta*w0*WR.v)*dt;WR.z+=WR.v*dt;
+  let easing=false;WR.dips.forEach(d=>{if(d.w!==d.t){d.w+=(d.t-d.w)*Math.min(1,dt*16);if(Math.abs(d.t-d.w)<.01)d.w=d.t;else easing=true;}});
+  WR.tilt=clamp(WR.z*.3,-2.5,2.5);            // the myna shifts its weight with the wire
+  const moving=Math.abs(WR.z)>.04||Math.abs(WR.v)>.8||easing;
+  if(!moving){WR.z=WR.v=WR.tilt=0;}
+  drawWire();placeBirds();
+  if(moving)WR.raf=requestAnimationFrame(springStep);else WR.last=0;};
+const releaseDip=i=>{const d=WR.dips[i];if(!d)return;d.t=0;
+  if(still()){d.w=0;drawWire();placeBirds();return;}
+  WR.v-=WR.kicks++?2:(H.stacked?30:42);       // one small spring when the first bird lets go, tiny nudges after
+  if(!WR.raf){WR.last=0;WR.raf=requestAnimationFrame(springStep);}};
+const restWire=()=>{cancelAnimationFrame(WR.raf);WR.raf=0;WR.last=0;WR.kicks=0;WR.z=WR.v=WR.tilt=0;WR.dips.forEach(d=>{d.w=d.t=1;});drawWire();placeBirds();};
+/* the perched flock: a few varied birds, mostly near the myna, one on its own further left.
+   u = place between the myna's beak (0) and the left side (1); dir 1 faces left, -1 faces right; k = size */
+const FLOCK={wide:[{u:0,v:"tinyWing",dir:-1,k:.92},{u:.05,v:"tiny",dir:1,k:1},{u:.2,v:"tinyPreen",dir:1,k:.86},{u:.27,v:"tinyLook",dir:-1,k:.95},{u:.88,v:"tiny",dir:-1,k:.88}],
+  narrow:[{u:0,v:"tinyWing",dir:-1,k:.92},{u:.32,v:"tinyPreen",dir:1,k:.9},{u:1,v:"tinyLook",dir:-1,k:1}]};
+const layoutHero=()=>{
+  heroCopy.style.paddingBottom="";
+  H.W=hero.clientWidth;H.H=hero.clientHeight;H.stacked=H.W<1100;
+  H.s=H.stacked?clamp(H.W/640,.56,.82):1;
+  H.mx=H.stacked?H.W*.64:Math.max(H.W*.76,H.W-330);
+  WR.D=H.stacked?clamp(H.W*.07,24,56):clamp(H.W*.045,40,72);
+  WR.L1=H.mx+24;WR.L2=Math.max(40,H.W+24-H.mx);WR.dd=H.stacked?1:1.4;      // small birds barely dent the wire
+  // keep the wire, the perched birds and the myna clear of the headline, copy and buttons
+  const hr=hero.getBoundingClientRect(),cb=copyBox.getBoundingClientRect(),cl=cb.left-hr.left,cr=cb.right-hr.left,bot=cb.bottom-hr.top;
+  const gap=56,g=sagShape(Math.max(-24,cl-24));
+  let yM=Math.max(H.H-(H.stacked?60:104),bot+gap+WR.D*g);
+  if(H.mx-175*H.s<cr+16)yM=Math.max(yM,bot+28+268*H.s);                 // myna sits under the copy column
+  if(yM+44>H.H){heroCopy.style.paddingBottom=(parseFloat(getComputedStyle(heroCopy).paddingBottom)+yM+44-H.H)+"px";H.H=hero.clientHeight;}
+  WR.yM=yM;H.y0=WR.yM-WR.D;                   // height of the wire at the page edges
+  const base=(H.stacked?1:1.15)*.65,spec=H.W<600?FLOCK.narrow:FLOCK.wide,xR=H.mx-175*H.s,xL=H.W*.06+10;
+  perched=[];perchG.innerHTML="";WR.dips=[];let prev=Infinity;
+  spec.forEach((b,i)=>{const sc=base*b.k,minGap=48*sc;
+    const x=Math.max(xL,Math.min(xR-b.u*(xR-xL)+(rnd()-.5)*6,prev-minGap));prev=x;
+    const off=lifted.has(i)&&!still();
+    WR.dips.push({x,r:12*sc/.75,w:off?0:1,t:off?0:1});
+    const g=document.createElementNS("http://www.w3.org/2000/svg","g");
+    g.innerHTML=`<use href="#${b.v}"/>`;g.classList.add("pb");
+    if(off)g.style.opacity=0;
+    perchG.appendChild(g);perched.push({x,y:0,g,sc,dir:b.dir});});
+  drawWire();placeBirds();
+  H.ex={l:cl-28,t:cb.top-hr.top-28,r:cr+28,b:bot+20};
+  H.dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(H.W*H.dpr);cv.height=Math.round(H.H*H.dpr);
+};
+const small=()=>innerWidth<600;
+let birds=[],cap=small()?40:80,target=small()?30:64,raf=0,heroVis=true,ptr=null,look=null,headA=-8,ft=[],lastT=0;
+const spawn=(x,y,vx,vy)=>{if(birds.length<cap)birds.push({x,y,vx,vy,ph:rnd()*6.3,s:4.5+rnd()*3.5});};
+const runOK=()=>!still()&&heroVis&&!document.hidden;
+const step=k=>{
+  const n=birds.length,ex=H.ex;
+  for(let i=0;i<n;i++){const b=birds[i];let cx=0,cy=0,ax=0,ay=0,sx=0,sy=0,c=0;
+    for(let j=0;j<n;j++){if(i===j)continue;const o=birds[j],dx=o.x-b.x,dy=o.y-b.y,d2=dx*dx+dy*dy;
+      if(d2<4900){c++;cx+=o.x;cy+=o.y;ax+=o.vx;ay+=o.vy;if(d2<340){sx-=dx;sy-=dy;}}}
+    if(c){b.vx+=((cx/c-b.x)*.0012+(ax/c-b.vx)*.035)*k;b.vy+=((cy/c-b.y)*.0012+(ay/c-b.vy)*.035)*k;}
+    b.vx+=(sx*.01+(rnd()-.5)*.06)*k;b.vy+=(sy*.01+(rnd()-.5)*.06)*k;
+    if(ptr){const dx=ptr.x-b.x,dy=ptr.y-b.y,d=Math.hypot(dx,dy)||1;if(d<460){b.vx+=dx/d*.02*k;b.vy+=dy/d*.02*k;}}
+    const inEx=b.x>ex.l&&b.x<ex.r&&b.y>ex.t&&b.y<ex.b;
+    if(inEx){if(H.stacked)b.vy+=.16*k;else{b.vx+=.13*k;b.vy+=(b.y>(ex.t+ex.b)/2?.04:-.05)*k;}}
+    const lo=H.stacked?ex.b+16:70,hi=H.stacked?H.y0-24:(b.x>ex.r?H.H*.6:H.y0-12),m=80;
+    if(b.x<m)b.vx+=.06*k;if(b.x>H.W-m)b.vx-=.07*k;if(b.y<lo)b.vy+=.07*k;if(b.y>hi)b.vy-=.07*k;
+    const sp=Math.hypot(b.vx,b.vy)||1,cl=clamp(sp,.45,1.7);b.vx*=cl/sp;b.vy*=cl/sp;
+    b.x+=b.vx*k;b.y+=b.vy*k;b.ph+=.24*k*(1+.3*(b.vy<0));}
+};
+const draw=()=>{
+  ctx.setTransform(H.dpr,0,0,H.dpr,0,0);ctx.clearRect(0,0,H.W,H.H);
+  ctx.strokeStyle="rgba(28,33,31,.72)";ctx.lineWidth=1.6;ctx.lineCap="round";ctx.beginPath();
+  for(const b of birds){const s=b.s,f=Math.sin(b.ph)*s*.6;
+    ctx.moveTo(b.x-s,b.y-f);ctx.quadraticCurveTo(b.x-s*.45,b.y-s*.2,b.x,b.y+s*.1);ctx.quadraticCurveTo(b.x+s*.45,b.y-s*.2,b.x+s,b.y-f);}
+  ctx.stroke();
+};
+const aimHead=()=>{
+  let tgt=-6;
+  if(look){const hx=H.bx-66*H.s,hy=H.by-202*H.s;let a=Math.atan2(look.y-hy,look.x-hx)*180/Math.PI-180;
+    a=((a%360)+540)%360-180;tgt=Math.abs(a)>110?0:clamp(a,-24,30);}
+  headA+=(tgt-headA)*.1;head.setAttribute("transform",`rotate(${headA.toFixed(2)} -60 -165)`);
+};
+let skipF=false;
+const tick=t=>{
+  raf=0;if(!runOK())return;
+  if(glide&&(skipF=!skipF)){raf=requestAnimationFrame(tick);return;}   // half rate while the page glides
+  const dt=lastT?Math.min(60,t-lastT):16.7;lastT=t;
+  step(dt/16.7);draw();aimHead();
+  if(!glide)ft.push(dt);if(ft.length>=90){const avg=ft.reduce((a,b)=>a+b,0)/ft.length;ft=[];
+    if(avg>24&&birds.length>16){birds.splice(0,Math.ceil(birds.length*.2));cap=birds.length;target=Math.min(target,cap);}}
+  raf=requestAnimationFrame(tick);
+};
+const startFlock=()=>{if(!raf&&runOK()){lastT=0;raf=requestAnimationFrame(tick);}};
+const takeoff=()=>{
+  if(still()||tookOff)return;tookOff=true;
+  const n=perched.length;
+  lifted.clear();WR.kicks=0;
+  perched.forEach((_,i)=>{setTimeout(()=>{const p=perched[i];if(still()||!p)return;lifted.add(i);p.g.style.opacity=0;releaseDip(i);spawn(p.x,p.y-12*p.sc,H.stacked?(rnd()-.5)*1.2:1.1+rnd()*.8,H.stacked?-1.2-rnd()*.5:-.55-rnd()*.4);},650+i*150+(i>2?120:0));});
+  setTimeout(()=>{const iv=setInterval(()=>{if(still()||birds.length>=target){clearInterval(iv);return;}spawn(H.W+12,H.stacked?H.ex.b+30+rnd()*Math.max(20,H.y0-H.ex.b-80):80+rnd()*H.H*.4,-1-rnd()*.6,(rnd()-.5)*.5);},80);},1300);
+  startFlock();
+};
+const hostRect=()=>hero.getBoundingClientRect();
+addEventListener("pointermove",e=>{const r=hostRect();look={x:e.clientX-r.left,y:e.clientY-r.top};
+  ptr=(look.x>=0&&look.y>=0&&look.x<=r.width&&look.y<=r.height)?look:null;},{passive:true});
+document.addEventListener("pointerleave",()=>{ptr=null;});
+new IntersectionObserver(es=>{heroVis=es[0].isIntersecting;if(heroVis)startFlock();}).observe(hero);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)startFlock();});
+
+/* ---------- board: five flight paths converge on one results panel ---------- */
+const board=$("board"),bsvg=$("bpaths"),panel=$("panel"),offersBox=$("offers");
+offersBox.innerHTML=OFFERS.map((o,k)=>`<div class="offer" data-k="${k}"><div><h4>${esc(o.agent)}</h4><div class="meta">${esc(o.p)} <span>${esc(o.pr)}</span> <span class="v ${o.ev}">${VER[o.ev]}</span></div></div><div><div class="price">${o.price.toFixed(2)} HBAR</div><div class="fit${o===best?" best":""}">${o===best?"Best fit, ":o===cheapest?"Cheapest, ":""}score ${o.score}</div></div></div>`).join("");
+const setOfferIdx=()=>[...offersBox.children].forEach((e,i)=>e.style.setProperty("--i",i));
+flipSort(offersBox,byKey("best"));setOfferIdx();
+panel.querySelectorAll("[data-sort]").forEach(b=>b.addEventListener("click",()=>{
+  panel.querySelectorAll("[data-sort]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  offersBox.querySelectorAll(".offer").forEach(e=>e.style.setProperty("--i",0));
+  flipSort(offersBox,byKey(b.dataset.sort));}));
+let bState="idle",bPaths=[],bVert=false;
+const layoutBoard=()=>{
+  const b=board.getBoundingClientRect(),pr=panel.getBoundingClientRect(),nodes=[...board.querySelectorAll(".node")];
+  bVert=pr.top>nodes[nodes.length-1].getBoundingClientRect().bottom;
+  bsvg.setAttribute("viewBox",`0 0 ${b.width} ${b.height}`);
+  const ds=nodes.map((nd,i)=>{const r=nd.getBoundingClientRect(),x1=r.left+r.width/2-b.left,y1=r.top+r.height/2-b.top;
+    if(!bVert){const x2=pr.left-b.left,y2=pr.top-b.top+pr.height*.5+(i-2)*7,mx=(x1+x2)/2;return `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;}
+    const x2=x1+(i-2)*4,y2=pr.top-b.top;return `M${x1} ${y1} C${x1} ${y1+40} ${x2} ${y2-40} ${x2} ${y2}`;});
+  const sc=bState==="idle"&&!still()?(bVert?"scale(1 0)":"scale(0 1)"):"";
+  bsvg.innerHTML=`<defs><clipPath id="rv"><rect id="rvr" x="0" y="0" width="${b.width}" height="${b.height}" transform="${sc}"/></clipPath></defs><g clip-path="url(#rv)">${ds.map(d=>`<path class="fp" d="${d}"/>`).join("")}</g><g id="gl"></g>`;
+  bPaths=[...bsvg.querySelectorAll(".fp")];
+};
+const finishBoard=()=>{bState="done";const r=$("rvr");if(r)r.setAttribute("transform","");panel.classList.add("in");const gl=$("gl");if(gl)gl.innerHTML="";};
+const converge=()=>{
+  if(bState!=="idle")return;if(still()){finishBoard();return;}
+  bState="run";const t0=performance.now(),rv=$("rvr"),gl=$("gl");
+  const gs=bPaths.map(()=>{const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","glider");g.innerHTML='<path d="M-7 -2 Q-3.5 -3.5 0 0 Q3.5 -3.5 7 -2"/>';g.style.opacity=0;gl.appendChild(g);return g;});
+  const lens=bPaths.map(p=>p.getTotalLength());
+  const fr=t=>{if(bState!=="run")return;const e=t-t0;
+    rv.setAttribute("transform",bVert?`scale(1 ${ease(clamp(e/900,0,1))})`:`scale(${ease(clamp(e/900,0,1))} 1)`);
+    gs.forEach((g,i)=>{const s=clamp((e-450-i*150)/1250,0,1);if(s<=0)return;const L=lens[i]*ease(s),pt=bPaths[i].getPointAtLength(L),f=Math.sin(e/90+i)*.35;
+      g.setAttribute("transform",`translate(${pt.x.toFixed(1)} ${(pt.y-6).toFixed(1)}) scale(1.4 ${(1.2+f).toFixed(2)})`);g.style.opacity=s<1?1:0;});
+    if(e>2050)panel.classList.add("in");
+    if(e<3000)requestAnimationFrame(fr);else finishBoard();};
+  requestAnimationFrame(fr);
+};
+const bIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){if(glide){holdIO(bIO,board);return;}bIO.disconnect();setTimeout(converge,Math.max(0,2300-(performance.now()-loadT)));}},{threshold:.35});
+
+/* ---------- problem/how are static; discovery preview ---------- */
+const CATS=["All","Market data","Financial analysis","Risk assessment","Trading and execution","Yield and liquidity","Portfolio monitoring"];
+const AGENTS=[
+ {n:"Pricefeed One",c:"Market data",p:"Provider North",d:"Spot and historical prices for major tokens.",caps:["Prices","OHLC"],pr:"A2A",net:"Hedera",price:"0.05 HBAR / call",v:"ok"},
+ {n:"Riskline",c:"Risk assessment",p:"Provider Delta",d:"Scores exposure and liquidation risk on lending positions.",caps:["Exposure","Liquidation"],pr:"MCP",net:"Sepolia",price:"0.30 HBAR / report",v:"ok"},
+ {n:"Ledger Lens",c:"Financial analysis",p:"Provider Orbit",d:"Turns position data into a plain-language assessment.",caps:["Analysis","Summary"],pr:"A2A",net:"Hedera",price:"0.20 HBAR / report",v:"dec"},
+ {n:"Route Exec",c:"Trading and execution",p:"Provider Delta",d:"Executes approved swaps inside a set limit.",caps:["Swaps","Limits"],pr:"MCP",net:"Sepolia",price:"0.15 HBAR + gas",v:"ok"},
+ {n:"Yieldwatch",c:"Yield and liquidity",p:"Provider Mesa",d:"Tracks pool yields and liquidity depth.",caps:["Yield","Depth"],pr:"A2A",net:"Hedera",price:"0.10 HBAR / call",v:"none"},
+ {n:"Folio Monitor",c:"Portfolio monitoring",p:"Provider North",d:"Watches positions and alerts on thresholds you set.",caps:["Alerts","Positions"],pr:"HTTP",net:"Sepolia",price:"0.50 HBAR / day",v:"dec"}
+];
+let cat="All";const cats=$("cats");
+cats.innerHTML=CATS.map(c=>`<button type="button" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+const renderAgents=()=>{
+  const q=$("q").value.trim().toLowerCase(),prs={A2A:$("pA2A").checked,MCP:$("pMCP").checked,HTTP:$("pHTTP").checked};
+  const list=AGENTS.filter(a=>(cat==="All"||a.c===cat)&&prs[a.pr]&&(!$("onlyVer").checked||a.v==="ok")&&(!q||(a.n+" "+a.c+" "+a.d+" "+a.caps.join(" ")).toLowerCase().includes(q)));
+  $("results").innerHTML=list.length?list.map(a=>`<article class="agent"><div class="top"><div><h4>${esc(a.n)}</h4><div class="prov">${esc(a.p)}</div></div><span class="v ${a.v}">${VER[a.v]}</span></div><p>${esc(a.d)}</p><div class="tags">${a.caps.map(t=>`<span class="tag cap">${esc(t)}</span>`).join("")}<span class="tag">${esc(a.pr)}</span><span class="tag">${esc(a.net)}</span></div><div class="foot"><b>${esc(a.price)}</b><a href="#compare">View details</a></div></article>`).join("")
+   :`<div class="empty">No sample agents match. Try another capability or clear a filter.</div>`;
+};
+cats.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;cats.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderAgents();});
+["q","pA2A","pMCP","pHTTP","onlyVer"].forEach(id=>$(id).addEventListener("input",renderAgents));
+renderAgents();
+const hl=s=>esc(s).replace(/&quot;(\w+)&quot;:/g,'<span class="k">"$1"</span>:');
+$("req").innerHTML=hl(`{
+  "need": "Assess liquidation risk on a lending position",
+  "capabilities": ["risk-assessment"],
+  "protocols": ["MCP", "A2A"],
+  "maxBudget": "0.50 HBAR",
+  "require": { "verifiedIdentity": true }
+}`);
+$("res").innerHTML=hl(`{
+  "offers": [
+    { "agent": "riskline.sample.eth",
+      "price": "0.30 HBAR", "score": ${best.score},
+      "identity": "verified",
+      "capability": "declared" }
+  ],
+  "excluded": [
+    { "agent": "quickscore",
+      "reason": "identity not verified" }
+  ]
+}`);
+const view=ag=>{$("peopleView").hidden=ag;$("agentView").hidden=!ag;$("forPeople").setAttribute("aria-pressed",!ag);$("forAgents").setAttribute("aria-pressed",ag);};
+$("forPeople").addEventListener("click",()=>view(false));
+$("forAgents").addEventListener("click",()=>view(true));
+
+/* ---------- compare: a bird lands on each card; its eye patch shows the evidence ---------- */
+const W=[{l:"Capability fit",w:35,c:"#1F7757"},{l:"Trust and evidence",w:25,c:"#DAEEE2"},{l:"Price within budget",w:20,c:"#C48939"},{l:"Availability",w:20,c:"#69706A"}];
+$("wbar").innerHTML=W.map(w=>`<span style="width:${w.w}%;background:${w.c}"></span>`).join("");
+$("wlist").innerHTML=W.map(w=>`<i style="background:${w.c}"></i><span>${w.l}</span><b>${w.w}%</b>`).join("");
+const FL={2:"Medium",3:"High"};
+const PATCH="M-100 -208 C-100 -222 -84 -228 -70 -222 C-58 -216 -54 -202 -64 -196 C-74 -190 -100 -194 -100 -208 Z";
+const cardsBox=$("cards");
+cardsBox.innerHTML=OFFERS.map((o,k)=>`<article class="card ev-${o.ev}" data-k="${k}">
+  <svg class="perch" viewBox="-175 -300 370 310" aria-hidden="true"><g class="land"><use class="fly" href="#birdFly"/><use class="sit" href="#birdSit"/></g><path class="patch" d="${PATCH}"/>${o.ev==="none"?"":'<circle cx="-88" cy="-209" r="6.5" fill="#1C211F"/><circle cx="-90" cy="-211" r="1.8" fill="#fff"/>'}</svg>
+  <span class="badge ${o===best?"best":o===cheapest?"cheap":""}">${o===best?"Best fit":o===cheapest?"Cheapest":"&nbsp;"}</span>
+  <h3>${esc(o.n)}</h3><div class="prov">${esc(o.p)}, ${esc(o.pr)}</div>
+  <div class="big">${o.price.toFixed(2)} HBAR</div>
+  <dl><dt>Capability fit</dt><dd><span class="lvl"><i>${[1,2,3].map(x=>`<b class="${x<=o.fit?"on":""}"></b>`).join("")}</i>${FL[o.fit]}</span></dd>
+  <dt>Evidence</dt><dd><span class="v ${o.ev}">${VER[o.ev]}</span></dd>
+  <dt>Availability</dt><dd>${esc(o.av)}</dd></dl>
+  <div class="score"><span>Overall</span><span class="bar"><i style="width:${o.score}%"></i></span><b>${o.score}</b></div></article>`).join("");
+flipSort(cardsBox,byKey("best"));
+const sortCards=k=>{$("sBest").setAttribute("aria-pressed",k==="best");$("sCheap").setAttribute("aria-pressed",k==="cheap");flipSort(cardsBox,byKey(k));};
+$("sBest").addEventListener("click",()=>sortCards("best"));
+$("sCheap").addEventListener("click",()=>sortCards("cheap"));
+const cIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){if(glide){holdIO(cIO,cardsBox);return;}cIO.disconnect();[...cardsBox.children].forEach((c,i)=>setTimeout(()=>c.classList.add("landed"),still()?0:i*420));}},{threshold:.3});
+
+/* ---------- coordinate: golden hour to dusk, the task carried along one flight path ---------- */
+const track=$("track"),stage=$("stage"),rsvg=$("rsvg"),taskc=$("taskc"),stEls=[...stage.querySelectorAll(".station")],dusk=$("dusk");
+const C={W:0,H:0,vert:false,path:null,len:1,stL:[],scat:[],roost:[],rb:[],nodes:[],carrier:null,p:-1,eye:0};
+const crPath=pts=>{let d=`M${pts[0].x} ${pts[0].y}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+  d+=` C${(p1.x+(p2.x-p0.x)/6).toFixed(1)} ${(p1.y+(p2.y-p0.y)/6).toFixed(1)} ${(p2.x-(p3.x-p1.x)/6).toFixed(1)} ${(p2.y-(p3.y-p1.y)/6).toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;}return d;};
+const layoutCoord=()=>{
+  C.W=stage.clientWidth;C.vert=C.W<820;track.classList.toggle("flow",C.vert);
+  if(C.vert){layoutFlow();return;}
+  C.H=stage.clientHeight;const W2=C.W,H2=C.H;
+  const tw=Math.min(250,W2-32);taskc.style.width=tw+"px";const th=taskc.offsetHeight;
+  const tx=clamp(W2*.13-tw/2,16,W2),ty=H2*.5-th/2,start={x:tx+tw,y:H2*.5};
+  const pts=[.38,.56,.74,.9].map((f,i)=>({x:W2*f,y:H2*(i%2?.7:.3)}));
+  taskc.style.left=tx+"px";taskc.style.top=ty+"px";
+  stEls.forEach((el,i)=>{const p=pts[i],cw=Math.min(232,W2*.2);el.style.width=cw+"px";const ch=el.offsetHeight;
+    el.style.left=clamp(p.x-cw/2,16,W2-16-cw)+"px";el.style.top=(i%2?p.y+26:p.y-26-ch)+"px";});
+  const d=crPath([start,...pts]);
+  const tcx=tx+tw/2,tcy=ty+th/2,N=small()?18:30;seed=29;
+  C.scat=[];C.roost=[];
+  for(let i=0;i<N;i++){C.scat.push({x:W2*(.04+rnd()*.92),y:H2*(.04+rnd()*.4)});
+    const a=(-165+rnd()*150)*Math.PI/180,rx=tw/2+18+rnd()*64,ry=th/2+22+rnd()*64;C.roost.push({x:clamp(tcx+Math.cos(a)*rx,12,W2-12),y:clamp(tcy+Math.sin(a)*ry,12,H2-12)});}
+  drawCoord(d,pts,"");
+};
+/* narrow widths: the cards stack in normal flow; one straight flight path runs down the left gutter
+   with a node at each card. The carrier waits above the task card with the flock, in the free band at the top,
+   then follows the reader's eye line down the path. */
+const RAIL={x:34,y0:56};
+const layoutFlow=()=>{
+  [taskc,...stEls].forEach(el=>{el.style.left=el.style.top=el.style.width="";});
+  C.H=stage.clientHeight;const W2=C.W,x=RAIL.x,ny=el=>el.offsetTop+26;
+  const pts=stEls.map(el=>({x,y:ny(el)})),d=`M${x} ${RAIL.y0} L${x} ${pts[3].y}`;
+  const ticks=[taskc,...stEls].map(el=>`M${x+9} ${ny(el)} H${el.offsetLeft}`).join("");
+  const N=small()?16:24;seed=29;C.scat=[];C.roost=[];
+  const bandR=Math.min(W2-20,560);
+  for(let i=0;i<N;i++){C.scat.push({x:80+rnd()*(bandR-80),y:12+rnd()*96});
+    C.roost.push({x:clamp(W2*.55+(rnd()-.5)*Math.min(260,W2*.6),84,bandR),y:44+(rnd()-.5)*56});}
+  drawCoord(d,pts,`<path class="route" d="${ticks}"/><path class="route lt" d="${ticks}"/><circle class="snode st" cx="${x}" cy="${ny(taskc)}" r="6"/>`);
+};
+const drawCoord=(d,pts,extra)=>{const W2=C.W,H2=C.H,r=C.vert?6:8;
+  rsvg.setAttribute("viewBox",`0 0 ${W2} ${H2}`);
+  rsvg.innerHTML=`<path class="route" id="routeP" d="${d}"/><path class="route lt" d="${d}"/>${extra}${pts.map(p=>`<circle class="snode" cx="${p.x}" cy="${p.y}" r="${r}"/>`).join("")}${C.scat.map(()=>'<g class="rb"><path d="M-7 -2 Q-3.5 -3.5 0 0 Q3.5 -3.5 7 -2"/><path class="lt" d="M-7 -2 Q-3.5 -3.5 0 0 Q3.5 -3.5 7 -2"/></g>').join("")}`;
+  const cs=$("csvg");cs.setAttribute("viewBox",`0 0 ${W2} ${H2}`);cs.innerHTML='<g id="carrier"><g class="cb"><use href="#birdFly"/></g><rect class="chip" x="-14" y="2" width="28" height="16" rx="4"/></g>';
+  C.path=$("routeP");C.len=C.path.getTotalLength();C.nodes=[...rsvg.querySelectorAll(".snode:not(.st)")];C.rb=[...rsvg.querySelectorAll(".rb")];C.carrier=$("carrier");
+  C.stL=pts.map(p=>{let bl=0,bd=1e9;for(let L=0;L<=C.len;L+=2){const q=C.path.getPointAtLength(L),dd=(q.x-p.x)**2+(q.y-p.y)**2;if(dd<bd){bd=dd;bl=L;}}return bl;});
+  C.p=-1;renderCoord(coordP());
+};
+const coordP=()=>{if(still())return 1;const r=track.getBoundingClientRect();
+  if(C.vert)return clamp((innerHeight-r.top)/(r.height+innerHeight),0,1);   // how far the section has passed through the screen
+  const span=r.height-stage.offsetHeight;return span>0?clamp(-(r.top-64)/span,0,1):1;};
+const renderCoord=p=>{
+  const eye=C.vert&&!still()?Math.round(innerHeight*.5-stage.getBoundingClientRect().top):0;   // the reader's eye line, in stage pixels
+  if(!C.path||(Math.abs(p-C.p)<.0005&&eye===C.eye))return;C.p=p;C.eye=eye;
+  const g=ease(clamp(p/.3,0,1));
+  C.rb.forEach((el,i)=>{const s=C.scat[i],r=C.roost[i],wob=(1-g)*Math.sin(i*1.7+p*40)*10,f=.9+.5*Math.sin(i+p*90)*(1-g*.7);
+    el.setAttribute("transform",`translate(${lerp(s.x,r.x,g).toFixed(1)} ${(lerp(s.y,r.y,g)+wob).toFixed(1)}) scale(1.3 ${f.toFixed(2)})`);});
+  const q=C.vert?(still()?1:clamp((eye-RAIL.y0)/C.len,0,1)):clamp((p-.32)/.6,0,1),L=C.vert?C.len*q:C.len*ease(q),pt=C.path.getPointAtLength(L),pn=C.path.getPointAtLength(Math.min(C.len,L+3));
+  const dir=pn.x>=pt.x?-1:1,sc=C.vert?.12:small()?.15:.19;
+  C.carrier.setAttribute("transform",`translate(${pt.x.toFixed(1)} ${(pt.y-6).toFixed(1)})`);
+  C.carrier.querySelector(".cb").setAttribute("transform",`translate(0 2) scale(${dir*sc} ${sc})`);
+  C.carrier.style.opacity=C.vert?1:clamp((p-.27)/.05,0,1);
+  stEls.forEach((el,i)=>{const lit=q>0&&L>=C.stL[i]-2;el.classList.toggle("lit",lit);C.nodes[i].classList.toggle("lit",lit);
+    const s=el.querySelector(".state"),tx=lit?s.dataset.on:"Waiting";if(s.textContent!==tx)s.textContent=tx;});
+  const dk=still()?1:C.vert?clamp((p-.05)/.4,0,1):clamp((p-.08)/.7,0,1);stage.style.setProperty("--dk",dk.toFixed(3));
+  if(!scrollTL&&!still())dusk.style.opacity=dk.toFixed(3);
+};
+
+/* ---------- trust: night sky, stars, moon ---------- */
+const trust=$("trust"),tsky=$("tsky"),moon=trust.querySelector(".moon"),dawnEl=document.querySelector(".dawn");
+const drawStars=()=>{const w=trust.clientWidth,h=trust.clientHeight;seed=5;tsky.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  let s="";const n=Math.round(w*h/9000);for(let i=0;i<n;i++){const x=rnd()*w,y=rnd()*h*.55,r=rnd()<.12?1.6:.5+rnd()*.7,o=(.35+rnd()*.6).toFixed(2);
+    s+=`<circle class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" style="--d:${(rnd()*3.5).toFixed(2)}s" fill-opacity="${o}"/>`;}
+  tsky.innerHTML=s;};
+const tIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){if(glide){holdIO(tIO,trust);return;}tIO.disconnect();trust.classList.add("on");}},{threshold:.15});
+
+/* ---------- scroll: coordinate progress, and sky fallback where CSS scroll timelines are missing ---------- */
+let sRaf=0;
+const onScroll=()=>{if(sRaf)return;sRaf=requestAnimationFrame(()=>{sRaf=0;
+  renderCoord(coordP());
+  if(!scrollTL&&!still()){
+    const hr=hero.getBoundingClientRect();dawnEl.style.opacity=clamp(1+hr.top/hr.height*.8,.2,1).toFixed(3);
+    const tr=trust.getBoundingClientRect(),tp=clamp((innerHeight-tr.top)/(innerHeight+tr.height),0,1);moon.style.transform=`translateY(${(tp*60-30).toFixed(1)}px)`;}
+});};
+addEventListener("scroll",onScroll,{passive:true});
+
+/* ---------- motion state ---------- */
+const applyMotion=()=>{
+  const s=still();root.classList.toggle("still",s);root.classList.toggle("motion",!s);
+  $("pauseBtn").setAttribute("aria-pressed",paused);$("pauseBtn").querySelector("span").textContent=paused?"Resume motion":"Pause motion";
+  if(s){birds=[];lifted.clear();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);perched.forEach(p=>p.g.style.opacity=1);restWire();
+    head.setAttribute("transform","rotate(-6 -60 -165)");finishBoard();[...cardsBox.children].forEach(c=>c.classList.add("landed"));
+    dusk.style.opacity="";dawnEl.style.opacity="";moon.style.transform="";trust.classList.add("on");}
+  else{tookOff=false;takeoff();}
+  requestAnimationFrame(()=>{layoutCoord();onScroll();});
+};
+$("pauseBtn").addEventListener("click",()=>{paused=!paused;try{localStorage.setItem("myana-still",paused?"1":"0")}catch(e){}applyMotion();});
+mq.addEventListener("change",applyMotion);
+
+/* ---------- tweaks ---------- */
+const HERO={A:["The right agent makes all the difference.","Myana is Google Flights for AI agents. Discover, evaluate and coordinate agents across different providers: find the capabilities you need, compare your options and bring agents together to get more done."],
+ B:["Google Flights for AI agents.","Myana helps people and AI agents discover other agents, compare them on more than price and coordinate services across providers."]};
+const setHero=k=>{$("h1").textContent=HERO[k][0];$("sub").textContent=HERO[k][1];};
+$("heroA").addEventListener("change",()=>setHero("A"));
+$("heroB").addEventListener("change",()=>setHero("B"));
+$("twBtn").addEventListener("click",()=>{const t=$("tw");t.hidden=!t.hidden;$("twBtn").setAttribute("aria-expanded",!t.hidden);});
+
+/* ---------- in-page links: eased glide, exact landing under the sticky nav, stable highlight ---------- */
+const navEl=document.querySelector("nav"),navList=$("navList"),menuBtn=$("menuBtn");
+const NAV=[...navList.querySelectorAll('a[href^="#"]')],navSecs=NAV.map(a=>$(a.hash.slice(1))).filter(Boolean);
+let navH=64,navLock=null,navIO=null,unlockT=0,userMoved=false,wT=0;const inLine=new Set();
+const measureNav=()=>{navH=Math.round(navEl.getBoundingClientRect().height);root.style.setProperty("--nav-h",navH+"px");};
+const navGap=()=>navH+16;                                   // nav height plus breathing room
+const yFor=el=>clamp(Math.round(el.getBoundingClientRect().top+scrollY-navGap()),0,document.documentElement.scrollHeight-innerHeight);
+const paintNav=id=>NAV.forEach(a=>{if(id&&a.hash==="#"+id)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});
+const ioNav=()=>{let cur=null;navSecs.forEach(s=>{if(inLine.has(s))cur=s.id;});return cur;};
+// the current section is the one crossing a thin line just under the nav
+const watchNav=()=>{if(navIO)navIO.disconnect();inLine.clear();
+  const top=navGap()+8,bot=Math.max(0,innerHeight-top-2);
+  navIO=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)inLine.add(e.target);else inLine.delete(e.target);});if(!navLock)paintNav(ioNav());},{rootMargin:`-${top}px 0px -${bot}px 0px`});
+  navSecs.forEach(s=>navIO.observe(s));};
+const lockNav=id=>{clearTimeout(unlockT);navLock=id;paintNav(id);};
+const unlockNav=ms=>{clearTimeout(unlockT);unlockT=setTimeout(()=>{navLock=null;paintNav(ioNav());},ms);};
+const arrive=(el,id)=>{
+  try{history.replaceState(history.state,"","#"+id);}catch(e){}
+  const h=el.matches("h1,h2")?el:(el.querySelector("h1,h2")||el);
+  if(!h.hasAttribute("tabindex"))h.setAttribute("tabindex","-1");
+  h.focus({preventScroll:true});};
+const STOP=["wheel","touchstart","keydown","mousedown"];
+const cancelGlide=()=>endGlide(false);
+const endGlide=ok=>{const g=glide;if(!g)return;glide=null;cancelAnimationFrame(g.raf);
+  STOP.forEach(t=>removeEventListener(t,cancelGlide,true));
+  if(ok){const y=yFor(g.el);if(Math.abs(scrollY-y)>1)scrollTo({top:y,behavior:"instant"});arrive(g.el,g.id);}
+  unlockNav(ok?160:0);
+  held.forEach((io,el)=>{io.unobserve(el);io.observe(el);});held.clear();};   // re-check held section animations now
+const goTo=id=>{const el=$(id);if(!el)return;
+  endGlide(false);lockNav(id);
+  const y0=scrollY,d=Math.abs(yFor(el)-y0);
+  if(still()||d<2){scrollTo({top:yFor(el),behavior:"instant"});arrive(el,id);unlockNav(160);return;}
+  const dur=clamp(600+(d-300)*.15,600,1100),t0=performance.now();
+  glide={el,id,raf:0};
+  STOP.forEach(t=>addEventListener(t,cancelGlide,{capture:true,passive:true}));
+  const fr=t=>{if(!glide||glide.el!==el)return;const p=clamp((t-t0)/dur,0,1);
+    scrollTo({top:Math.round(y0+(yFor(el)-y0)*ease(p)),behavior:"instant"});   // target re-read every frame
+    if(p<1)glide.raf=requestAnimationFrame(fr);else endGlide(true);};
+  glide.raf=requestAnimationFrame(fr);};
+const menuOpen=()=>navList.classList.contains("open");
+const setMenu=o=>{navList.classList.toggle("open",o);menuBtn.setAttribute("aria-expanded",String(o));menuBtn.textContent=o?"Close":"Menu";};
+menuBtn.addEventListener("click",()=>setMenu(!menuOpen()));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menuOpen()){setMenu(false);menuBtn.focus();}});
+document.addEventListener("click",e=>{
+  if(menuOpen()&&!navEl.contains(e.target))setMenu(false);
+  const a=e.target.closest&&e.target.closest('a[href^="#"]');
+  if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const id=decodeURIComponent(a.hash.slice(1));if(!id||!$(id))return;
+  e.preventDefault();
+  if(menuOpen()){setMenu(false);requestAnimationFrame(()=>goTo(id));}else goTo(id);});   // menu closes first
+STOP.forEach(t=>addEventListener(t,()=>{userMoved=true;},{passive:true,once:true}));
+// a link opened with a #hash lands correctly once fonts have settled, unless the reader has already moved
+const hashAlign=()=>{if(userMoved||glide||!location.hash)return;const el=$(decodeURIComponent(location.hash.slice(1)));if(el)scrollTo({top:yFor(el),behavior:"instant"});};
+addEventListener("resize",()=>{clearTimeout(wT);wT=setTimeout(()=>{measureNav();watchNav();},120);});
+
+/* ---------- boot ---------- */
+const layoutAll=()=>{layoutHero();layoutBoard();layoutCoord();drawStars();if(bState==="done"||still())finishBoard();};
+layoutAll();measureNav();watchNav();
+let rT=0;const ro=new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(()=>{layoutAll();measureNav();watchNav();onScroll();},120);});ro.observe(document.body);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layoutAll();measureNav();watchNav();onScroll();hashAlign();});
+addEventListener("load",hashAlign);
+bIO.observe(board);cIO.observe(cardsBox);tIO.observe(trust);
+if(still())applyMotion();else{setTimeout(takeoff,80);}
+onScroll();
+}
+</script>
+</body>
+</html>
