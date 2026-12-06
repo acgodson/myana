@@ -14,6 +14,7 @@ export const KEYS = {
   web: 'agent-endpoint[web]',
   description: 'description',
   url: 'url',
+  status: 'agent-status',
 } as const;
 export const BASE_KEYS: string[] = Object.values(KEYS);
 
@@ -72,6 +73,7 @@ export function toOffer(r: Resolved, origins: Origin[] = [], network = NETWORK):
     skills: [{ text: `${r.name}: ${about}`, grade: 'claimed' }],
     url: publicUrl(t[KEYS.web] ?? '') ?? publicUrl(t[KEYS.url] ?? '') ?? `https://sepolia.app.ens.domains/${r.name}`,
     ...(check ? { identityCheck: check } : {}),
+    ...(t[KEYS.status] ? { status: t[KEYS.status] } : {}),
     fetchedAt: new Date().toISOString(),
   };
 }

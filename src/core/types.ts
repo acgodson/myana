@@ -33,6 +33,7 @@ export type Offer = {
   reportedOnline?: boolean;   // the source registry says it is up; weaker than our own probe
   latencyMs?: number;
   url?: string;               // human-facing page for this provider, if any
+  status?: string;
   tools?: { name: string; description?: string; inputSchema?: unknown }[]; // MCP tools seen by the probe, so callers can pick ones that need no arguments
   identityCheck?: { kind: 'ens-registry'; detail: string }; // two records that name each other; identity only, never scored
   fetchedAt: string;

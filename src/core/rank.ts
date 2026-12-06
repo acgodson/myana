@@ -88,6 +88,7 @@ export async function rank(offers: Offer[], req: Request, embedder: Embedder = l
     if (!top.length) caveats.unshift('no skill clearly matches the task');
     // Identity, not proof of skill: shown to the reader, never part of the score.
     if (offer.identityCheck) reasons.push(offer.identityCheck.detail);
+    if (offer.status) reasons.push(`says: ${offer.status.slice(0, 140)}`);
 
     ranked.push({ offer, score, parts, fit, matches: matches.slice(0, TOP_K), reasons, caveats });
   }
