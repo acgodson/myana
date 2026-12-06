@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAINS, parseDataUri, parseRegistration, pick, publicUrl, toOffer, type IndexedAgent } from '../src/sources/erc8004.ts';
+import { CHAINS, countIndependent, parseDataUri, parseRegistration, pick, publicUrl, toOffer, type IndexedAgent } from '../src/sources/erc8004.ts';
 
 const json = { name: 'Bob', description: 'explains ethereum transactions' };
 const agent = (extra: Partial<IndexedAgent> = {}): IndexedAgent => ({
@@ -61,6 +61,12 @@ test('feedback counts as attested only from five or more clients', () => {
   const att = many.skills.find(s => s.grade === 'attested')!;
   assert.equal(att.text, 'explains ethereum transactions');
   assert.equal(att.ref, '23 clients, 343 feedback on ERC-8004 reputation registry');
+});
+
+test('independent givers exclude the owner and fresh wallets', () => {
+  const nonces = new Map([['0xaa', 12], ['0xbb', 5], ['0xcc', 4], ['0x1', 900]]);
+  assert.equal(countIndependent('0x1', ['0xAA', '0xbb', '0xcc', '0x1', '0xdd'], nonces), 2, 'owner, 4 txs and a failed lookup do not count');
+  assert.equal(countIndependent('0x1', [], nonces), 0);
 });
 
 test('search only returns keyword matches, reachable ones first, one copy of each', () => {

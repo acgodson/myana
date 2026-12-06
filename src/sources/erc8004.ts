@@ -15,6 +15,9 @@ const BATCH = 100;          // very large multicalls silently return nothing
 const FETCH_CONCURRENCY = 16;
 const FETCH_TIMEOUT = 6000;
 const ATTEST_MIN_CLIENTS = 5;
+const MIN_GIVER_NONCE = 5;         // a giver must have sent this many transactions of its own, so fresh wallets do not count
+const MAX_GIVERS_CHECKED = 40;     // per agent, to keep index builds bounded
+const NONCE_CONCURRENCY = 8;       // Hedera's public relay rate-limits harder than this
 
 const identityAbi = parseAbi([
   'function ownerOf(uint256) view returns (address)',
@@ -43,6 +46,7 @@ export type IndexedAgent = {
   services: { name: string; endpoint: string }[];
   skills: { name: string; description: string }[];
   clients: number;
+  independentClients?: number;  // missing in indexes built before it existed: counts as 0
   feedback: number;
   average?: number;
   fetchedAt: string;
@@ -107,6 +111,13 @@ export function endpointsOf(a: Pick<IndexedAgent, 'services'>): Offer['endpoints
   return out;
 }
 
+/** Feedback givers that look like separate parties: not the owner, and with an account history of their own.
+ *  `nonces` maps lowercased address to transaction count; a missing entry (failed lookup) does not count. */
+export function countIndependent(owner: string, clients: string[], nonces: Map<string, number>): number {
+  const own = owner.toLowerCase();
+  return clients.filter(c => c.toLowerCase() !== own && (nonces.get(c.toLowerCase()) ?? 0) >= MIN_GIVER_NONCE).length;
+}
+
 export function toOffer(chain: Chain, a: IndexedAgent): Offer {
   const endpoints = endpointsOf(a);
   const skills: Skill[] = [{ text: `${a.name}: ${a.description}`, grade: 'claimed' }];
@@ -162,7 +173,7 @@ function loadIndex(chain: Chain): Index | null {
 
 // ---------- crawling the chain ----------
 
-export type Progress = { phase: 'agents' | 'registrations' | 'reputation'; done: number; total: number };
+export type Progress = { phase: 'agents' | 'registrations' | 'reputation' | 'givers'; done: number; total: number };
 
 async function mapLimit<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
@@ -237,6 +248,7 @@ export async function buildIndex(chain: Chain, opts: { onProgress?: (p: Progress
 
   // Reputation: who gave feedback, then the summary over all of them.
   const agents: IndexedAgent[] = [];
+  const giversOf = new Map<number, string[]>();
   done = 0;
   await mapLimit(chunks(kept, BATCH), 4, async part => {
     const cl = await multicall(part.map(p => ({ address: REPUTATION, abi: reputationAbi, functionName: 'getClients', args: [p.id] })));
@@ -247,6 +259,7 @@ export async function buildIndex(chain: Chain, opts: { onProgress?: (p: Progress
     const now = new Date().toISOString();
     part.forEach((p, k) => {
       const s = summary.get(p.id);
+      if (clients[k].length) giversOf.set(Number(p.id), clients[k].slice(0, MAX_GIVERS_CHECKED));
       agents.push({
         agentId: Number(p.id), owner: p.owner, name: p.name, description: p.description, active: p.active,
         services: p.services, skills: p.skills, clients: clients[k].length,
@@ -258,6 +271,22 @@ export async function buildIndex(chain: Chain, opts: { onProgress?: (p: Progress
     report({ phase: 'reputation', done: (done += part.length), total: kept.length });
   });
   agents.sort((a, b) => a.agentId - b.agentId);
+
+  // Account history of each feedback giver. The same wallets vouch for many agents, so each is looked up once.
+  const addrs = [...new Set([...giversOf.values()].flat().map(c => c.toLowerCase()))];
+  const nonces = new Map<string, number>();
+  const nonceOf = (address: string) => client.getTransactionCount({ address: address as `0x${string}`, blockTag: 'latest' });
+  done = 0;
+  await mapLimit(addrs, NONCE_CONCURRENCY, async addr => {
+    try { nonces.set(addr, await nonceOf(addr)); }
+    catch {
+      // Retry once after a pause (rate limits); a lookup that still fails just does not count.
+      await new Promise(r => setTimeout(r, 1000));
+      try { nonces.set(addr, await nonceOf(addr)); } catch {}
+    }
+    report({ phase: 'givers', done: ++done, total: addrs.length });
+  });
+  for (const a of agents) a.independentClients = countIndependent(a.owner, giversOf.get(a.agentId) ?? [], nonces);
 
   const index: Index = { chainId: chain.chainId, registry: IDENTITY, builtAt: new Date().toISOString(), total, agents };
   // Write then rename, so a search never reads a half-written file.
