@@ -405,6 +405,41 @@ Client config for stdio:
 
 The server code is in `src/serve`.
 
+## Web console
+
+    ./bin/myana serve --http 8799     # site at http://127.0.0.1:8799/, console at /app
+
+The same HTTP server serves the landing page at `/`, the operator console at
+`/app`, its JSON API under `/api`, and MCP at `/mcp`. It binds 127.0.0.1. Keys
+stay in the server process: the browser never sees a key, `.env` or the agent
+key file. Long runs (search, pay, the DCA run) stream one event per step.
+Actions that spend (Pay, Run for real) need an explicit click each time, and
+the server refuses any POST that does not come from the page (same origin and
+a per-process token written into it).
+
+- **Search** (`/app#search`): one task, the six sources with their counts, each
+  source's progress as it answers, then ranked cards: score with its skill,
+  price and availability parts, the grade of the matched skill, the engine's
+  reasons and caveats, live latency, the ENS two-way check and the agent's
+  status when present. "Why this rank" shows each matched skill's similarity
+  and credit; "Details" shows endpoints and the probed tools. The
+  proof-of-skill legend sits beside the results.
+- **Broker** (`/app#broker`): from "Call through Myana" on a result. Pick a
+  probed tool, edit its JSON arguments, get a quote (provider price, Myana fee,
+  pay-to, expiry), then "Pay as dca.myana-agents.eth": the demo buyer agent
+  pays from its own Hedera account through the same code as its trading run,
+  Myana verifies on the mirror node, calls the agent and writes a receipt. The
+  answer is shown as text in a box marked untrusted. Below: the money ledger
+  and the receipts, with the grade each receipt gives the agent.
+- **Agents** (`/app#agents`): the reference customer `dca.myana-agents.eth`
+  with its live ENS records, governed account (roles, the one-call policy) and
+  Hedera balances. "Dry run" and "Run for real" run the same code as
+  `myana defi` and `myana defi --execute` and show each step with its link.
+  Then the decision history, and how to connect your own agent over MCP.
+
+The front end is plain HTML, CSS and ES modules in `src/web/static`, with no
+build step; the server side is `src/serve/api.ts` and `src/web/server`.
+
 ## Layout
 
     src/core      data model, similarity, ranking, request parsing, receipts
