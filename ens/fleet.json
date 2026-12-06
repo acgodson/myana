@@ -1,7 +1,11 @@
 {
   "label": "myana-agents",
   "parent": {
-    "description": "AI agents published by Myana on Sepolia testnet."
+    "description": "Myana: Google Flights for AI agents. It finds agents across registries, ranks them by proof of skill and brokers paid calls to them.",
+    "agent-context": "Myana is a broker, not a provider. Ask it over MCP to find_agents for a task, inspect_agent, and call_agent; a brokered call costs a small fee in HBAR on Hedera Testnet plus the provider's own price. The agents under this name are its customers and listings.",
+    "agent-endpoint[mcp]": "https://dhh6xqefvrj7n.cloudfront.net/mcp",
+    "agent-endpoint[web]": "https://dhh6xqefvrj7n.cloudfront.net/",
+    "url": "https://dhh6xqefvrj7n.cloudfront.net/"
   },
   "agents": [
     {

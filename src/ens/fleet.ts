@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export type FleetAgent = { label: string; ownResolver?: boolean; delegateKey?: string; mcpRegistry?: string; records: Record<string, string> };
-export type Fleet = { label: string; parent: { description?: string }; agents: FleetAgent[] };
+export type Fleet = { label: string; parent: Record<string, string>; agents: FleetAgent[] };
 /** One name and the records it should hold. `own` = served by its own resolver (the delegated name). */
 export type Want = { name: string; label?: string; own: boolean; records: Record<string, string>; initialOnly?: string[] };
 
@@ -49,7 +49,7 @@ async function registryEntry(name: string): Promise<any> {
 /** Every name of the fleet (parent first) with the records it should hold. */
 export async function wanted(f: Fleet): Promise<Want[]> {
   const parent = `${f.label}.eth`;
-  const out: Want[] = [{ name: parent, own: false, records: f.parent.description ? { description: f.parent.description } : {} }];
+  const out: Want[] = [{ name: parent, own: false, records: { ...f.parent } }];
   for (const a of f.agents) {
     const listed = a.mcpRegistry ? listingRecords(await registryEntry(a.mcpRegistry)) : {};
     out.push({ name: `${a.label}.${parent}`, label: a.label, own: a.ownResolver === true, records: { ...listed, ...a.records }, initialOnly: a.delegateKey ? [a.delegateKey] : [] });
