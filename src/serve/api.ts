@@ -36,7 +36,7 @@ async function readBody(req: IncomingMessage) {
 
 const mcpInfo = (base: string) => ({
   url: `${base}/mcp`, card: `${base}/.well-known/agent-card.json`,
-  tools: TOOLS.map(t => ({ name: t.name, description: t.description.split('. ')[0] + '.' })),
+  tools: TOOLS.map(t => ({ name: t.name, description: t.description.split(/[.:]/)[0] + '.' })),
   stdio: { command: `${process.cwd()}/bin/myana`, args: ['serve'] },
   buyer: BUYER,
 });

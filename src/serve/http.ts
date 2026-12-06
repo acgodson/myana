@@ -38,5 +38,5 @@ export function serveHttp(port: number, host = '127.0.0.1') {
     if (req.method === 'GET' && serveFile(url, res, token)) return;
     send(404, { error: 'not found' });
   });
-  server.listen(port, host, () => console.error(`myana: console on ${base}/, MCP server on ${base}/mcp, card at ${base}/.well-known/agent-card.json`));
+  server.listen(port, host, () => console.error(`myana: site on ${base}/, console on ${base}/app, MCP server on ${base}/mcp, card at ${base}/.well-known/agent-card.json`));
 }
