@@ -23,17 +23,17 @@ import { loadGovern, saveGovern, type GovernState } from './state.ts';
 export const KEY = 'agent-status';
 export const AGENT_FUNDS = 3_000_000_000_000_000n;  // 0.003 Sepolia ETH for the agent's own gas
 
-// Gas per step, measured on a Sepolia fork. Real Sepolia charges more for the same calls (the
-// catalogue reports 76.7M for a mint that takes 16.1M on a fork, ENS calls took ~4x), so the
-// estimate uses x5 and every send has a fixed limit of about x6 the fork: estimates are unsafe here,
-// because a Bloxchain call that runs out of gas inside can still leave the outer tx successful.
+// Gas per step, measured on a Sepolia fork. Real Sepolia charges more for the same calls: the mint
+// estimates at 77.1M there against 16.1M on a fork (the catalogue reports 76.7M), so the estimate
+// uses x5 and every send has a fixed limit of about x8 the fork. Estimating per send is unsafe here:
+// a Bloxchain call that runs out of gas inside can still leave the outer tx successful.
 export const FORK_GAS = {
   mint: 16_112_549n, policy: 1_288_730n, roles: 4_309_450n, grant: 87_282n, fund: 21_000n,
   request: 597_333n, approve: 283_558n, allowed: 639_297n, rejected: 105_706n,
 };
 export const REAL_FACTOR = 5n;
 export const REAL_MINT_GAS = BigInt((network as any).gas?.BasicFactory?.cloneBloxObserved ?? 0) || FORK_GAS.mint * REAL_FACTOR;
-export const SEND = { policy: 8_000_000n, roles: 26_000_000n };
+export const SEND = { policy: 10_000_000n, roles: 35_000_000n };
 
 export type Observed = {
   owner: Address; agent: Address; account: Address; name: string; resolver: Address; parentResolver: Address;

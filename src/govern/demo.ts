@@ -15,9 +15,9 @@ import { saveGovern } from './state.ts';
 import { KEY, type Observed } from './setup.ts';
 
 export const VALUES = { allowed: 'working via governed account', reviewed: 'proposed by the agent, approved by the owner' };
-const INNER_GAS = 500_000n;  // what the account lets the resolver call use (setText needs ~50k on a fork)
-// Outer limits, about x6 the fork's use (see FORK_GAS in setup.ts).
-export const SEND = { request: 3_600_000n, approve: 1_800_000n, allowed: 3_900_000n, rejected: 1_500_000n };
+const INNER_GAS = 1_000_000n;  // what the account lets the resolver call use (setText takes ~52k on a fork)
+// Outer limits, about x8 the fork's use (see FORK_GAS in setup.ts).
+export const SEND = { request: 5_000_000n, approve: 2_500_000n, allowed: 5_000_000n, rejected: 1_500_000n };
 
 export type DemoResult = { gasUsed: bigint; reviewed: Verdict; allowed: Verdict; rejected: Verdict };
 
