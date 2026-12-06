@@ -14,8 +14,8 @@ import { SETTER_ROLE, delegate, textResource } from '../ens/delegate.ts';
 import { loadFleet } from '../ens/fleet.ts';
 import type { Log } from '../ens/setup.ts';
 import {
-  AGENT_ROLE, GUARD_DEFS, INDEX, MINT_GAS, OPERATION, RBAC_DEFS, RELAY_ROLE, SALT,
-  SET_TEXT, SET_TEXT_ACTIONS, SET_TEXT_SIG, TIMELOCK, bit, factory, guard, network, predictAccount, rbac, roleHash,
+  AGENT_ROLE, GUARD_DEFS, INDEX, MINT, MINT_GAS, OPERATION, RBAC_DEFS, RELAY_ROLE, SALT,
+  SET_TEXT, SET_TEXT_ACTIONS, SET_TEXT_SIG, TIMELOCK, bit, factory, guard, network, predictAccount, rbac, roleHash, walletOf,
 } from './chain.ts';
 import { sendChecked, signNew } from './meta.ts';
 import { loadGovern, saveGovern, type GovernState } from './state.ts';
@@ -114,9 +114,10 @@ export async function setup(owner: PrivateKeyAccount, o: Observed, label: string
   if (o.minted) log('account', `skip: ${account} exists${o.isClone ? ' (minted by the official factory)' : ''}`);
   else {
     const f = factory(owner);
-    const { hash } = await f.cloneBloxDeterministic(
-      { initialOwner: owner.address, broadcaster: owner.address, recovery: owner.address, timeLockPeriodSec: TIMELOCK, index: INDEX, salt: SALT },
-      { from: owner.address, gas: MINT_GAS });
+    // Sent without the SDK's pre-flight simulation: it simulates with the full 100M gas,
+    // and public Sepolia nodes cap eth_call below that. The send itself is not capped.
+    const hash = await walletOf(owner).writeContract({ address: MINT.factory, abi: f.abi, functionName: 'cloneBloxDeterministic',
+      args: [owner.address, owner.address, owner.address, TIMELOCK, INDEX, SALT], gas: MINT_GAS } as any);
     save('account')(hash);
     const r = await pub().waitForTransactionReceipt({ hash });
     if (r.status !== 'success') throw new Error(`mint reverted: ${txUrl(hash)}`);
