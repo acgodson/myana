@@ -13,6 +13,7 @@ Engine and CLI first. No UI yet.
     ./bin/myana call 1 get_price '{}'
     ./bin/myana ledger
     ./bin/myana anchor      # needs a Hedera testnet account in .env
+    ./bin/myana index erc8004-hedera   # crawl an ERC-8004 registry once, then it is searched too
 
 Needs Node 23.6 or newer. No API keys. The first search downloads a small
 language model (about 25 MB) used to compare task and skill text.
@@ -42,6 +43,14 @@ time that agent is ranked.
 |---|---|
 | `hol` | Hashgraph Online Registry Broker, an index over ERC-8004, Virtuals ACP, x402, MCP directories and more |
 | `mcp` | The official MCP Registry (servers with a public remote endpoint) |
+| `erc8004-sepolia` | ERC-8004 identity and reputation registries on Ethereum Sepolia |
+| `erc8004-base` | ERC-8004 identity and reputation registries on Base Sepolia |
+| `erc8004-hedera` | ERC-8004 identity and reputation registries on Hedera Testnet |
+
+The chain has no search, so `myana index <source>` reads every registered agent
+and its registration file into `.myana/index/`. Until that index exists the source
+is left out of searches. Reputation counts as attested only when five or more
+distinct clients left feedback, because a few wallets are easy to fake.
 
 All results are real records from those registries. Nothing is seeded or mocked.
 
