@@ -54,13 +54,15 @@ test('drops endpoints nobody else can reach', () => {
   assert.deepEqual(o.protocols, []);
 });
 
-test('feedback counts as attested only from five or more clients', () => {
-  const few = toOffer(CHAINS['erc8004-sepolia'], agent({ clients: 4, feedback: 40 }));
-  assert.ok(!few.skills.some(s => s.grade === 'attested'));
-  const many = toOffer(CHAINS['erc8004-sepolia'], agent({ clients: 23, feedback: 343 }));
-  const att = many.skills.find(s => s.grade === 'attested')!;
+test('feedback counts as attested only from three or more independent givers', () => {
+  const three = toOffer(CHAINS['erc8004-sepolia'], agent({ clients: 23, independentClients: 3, feedback: 343 }));
+  const att = three.skills.find(s => s.grade === 'attested')!;
   assert.equal(att.text, 'explains ethereum transactions');
-  assert.equal(att.ref, '23 clients, 343 feedback on ERC-8004 reputation registry');
+  assert.equal(att.ref, '3 independent of 23 feedback givers on the ERC-8004 reputation registry');
+  const sybil = toOffer(CHAINS['erc8004-sepolia'], agent({ clients: 100, independentClients: 0, feedback: 100 }));
+  assert.ok(!sybil.skills.some(s => s.grade === 'attested'), '100 fresh wallets are not a vouch');
+  const old = toOffer(CHAINS['erc8004-sepolia'], agent({ clients: 100, feedback: 100 }));
+  assert.ok(!old.skills.some(s => s.grade === 'attested'), 'an index without the count attests nothing');
 });
 
 test('independent givers exclude the owner and fresh wallets', () => {

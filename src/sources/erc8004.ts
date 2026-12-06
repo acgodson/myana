@@ -14,7 +14,7 @@ const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11';
 const BATCH = 100;          // very large multicalls silently return nothing
 const FETCH_CONCURRENCY = 16;
 const FETCH_TIMEOUT = 6000;
-const ATTEST_MIN_CLIENTS = 5;
+const ATTEST_MIN_INDEPENDENT = 3;  // independent feedback givers needed before reputation counts as attested
 const MIN_GIVER_NONCE = 5;         // a giver must have sent this many transactions of its own, so fresh wallets do not count
 const MAX_GIVERS_CHECKED = 40;     // per agent, to keep index builds bounded
 const NONCE_CONCURRENCY = 8;       // Hedera's public relay rate-limits harder than this
@@ -122,9 +122,10 @@ export function toOffer(chain: Chain, a: IndexedAgent): Offer {
   const endpoints = endpointsOf(a);
   const skills: Skill[] = [{ text: `${a.name}: ${a.description}`, grade: 'claimed' }];
   for (const s of a.skills) skills.push({ text: s.description ? `${s.name}: ${s.description}` : s.name, grade: 'claimed' });
-  // Feedback from a handful of wallets is easy to fake; only a wider base counts as a third-party vouch.
-  if (a.clients >= ATTEST_MIN_CLIENTS)
-    skills.push({ text: a.description, grade: 'attested', ref: `${a.clients} clients, ${a.feedback} feedback on ERC-8004 reputation registry` });
+  // Fresh wallets are free, so only givers that look independent count as a third-party vouch.
+  const independent = a.independentClients ?? 0;
+  if (independent >= ATTEST_MIN_INDEPENDENT)
+    skills.push({ text: a.description, grade: 'attested', ref: `${independent} independent of ${a.clients} feedback givers on the ERC-8004 reputation registry` });
   return {
     id: `erc8004:${chain.chainId}:${a.agentId}`,
     source: chain.id,
