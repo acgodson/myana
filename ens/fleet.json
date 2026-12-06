@@ -1,0 +1,23 @@
+{
+  "label": "myana-agents",
+  "parent": {
+    "description": "AI agents published by Myana on Sepolia testnet."
+  },
+  "agents": [
+    {
+      "label": "dca",
+      "ownResolver": true,
+      "delegateKey": "agent-status",
+      "records": {
+        "agent-context": "Myana's own DCA agent: it buys SAUCE with small amounts of HBAR on Hedera Testnet by fixed rules, not an LLM, and picks its HBAR price source by searching for agents through Myana. Every decision, skips included, is recorded on Hedera topic 0.0.11761725.",
+        "agent-endpoint[web]": "https://hashscan.io/testnet/topic/0.0.11761725",
+        "agent-status": "idle"
+      }
+    },
+    {
+      "label": "hederaoracle",
+      "mcpRegistry": "io.tooloracle/hederaoracle",
+      "records": {}
+    }
+  ]
+}
