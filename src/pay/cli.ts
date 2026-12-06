@@ -44,9 +44,9 @@ export function showMoney(v: { json?: boolean }) {
   if (!rows.length) return console.log('No money yet. Paid calls through `myana serve` and `myana defi --execute` add revenue; anchoring adds costs.');
   for (const e of rows) {
     const amount = `${e.kind === 'revenue' ? '+' : '-'}${e.amountHbar.toFixed(8)}`;
-    console.log(`${e.at.slice(0, 19)}  ${e.kind.padEnd(7)}  ${amount.padStart(12)}  ${e.what.slice(0, 48).padEnd(48)}  ${e.anchor ? `hcs #${e.anchor.sequence}` : 'local'.padEnd(7)}  ${dim(hashscanTx(e.tx))}`);
+    console.log(`${e.at.slice(0, 19)}  ${e.kind.padEnd(10)}  ${amount.padStart(12)}  ${e.what.slice(0, 48).padEnd(48)}  ${e.anchor ? `hcs #${e.anchor.sequence}` : 'local'.padEnd(7)}  ${dim(hashscanTx(e.tx))}`);
   }
   const t = totals(rows);
-  console.log(`\n${bold('Revenue')} ${hbar(t.revenueHbar)}   ${bold('Costs')} ${hbar(t.costHbar)}   ${bold('Net')} ${hbar(t.netHbar)}`);
-  console.log(dim(`Revenue: brokerage fees paid to Myana. Costs: HCS message fees Myana pays (provider payments once a provider is priced). Ledger: ${money().file}`));
+  console.log(`\n${bold('Revenue')} ${hbar(t.revenueHbar)}   ${bold('Costs')} ${hbar(t.costHbar)}   ${bold('Refunds due')} ${hbar(t.refundDueHbar)}   ${bold('Net')} ${hbar(t.netHbar)}`);
+  console.log(dim(`Revenue: what buyers paid Myana (provider price + fee). Costs: x402 payments to providers and HCS message fees. Refunds due: paid calls that failed, owed back, not sent automatically. Ledger: ${money().file}`));
 }

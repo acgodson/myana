@@ -1,9 +1,10 @@
-// Quotes for brokered calls: Myana's fee, paid in HBAR on Hedera Testnet to Myana's own account.
+// Quotes for brokered calls: the provider's x402 price plus Myana's fee, paid in HBAR on Hedera Testnet to Myana's own account.
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Offer } from '../core/types.ts';
 import { mirror } from '../hedera/mirror.ts';
+import { providerPrice } from './x402.ts';
 
 export type Quote = {
   quoteId: string;
@@ -13,6 +14,7 @@ export type Quote = {
   payTo: { accountId: string; evmAddress: string };
   network: 'hedera-testnet';
   breakdown: { providerHbar: number; myanaFeeHbar: number };
+  provider?: { payTo: string; tinybar: string; network: string; ens?: string };
   issuedAt: string;
   expiresAt: string;
 };
@@ -33,9 +35,9 @@ export async function payTo(): Promise<Quote['payTo']> {
   return treasury;
 }
 
-export async function quote(offer: Offer, tool: string): Promise<Quote> {
-  // TODO: add the provider's own price once a provider publishes an HBAR price and a Hedera pay-to.
-  const providerHbar = 0;
+export async function quote(offer: Offer, tool: string, args: object = {}): Promise<Quote> {
+  const price = await providerPrice(offer, tool, args);
+  const providerHbar = price?.hbar ?? 0;
   const myanaFeeHbar = feeHbar();
   const now = Date.now();
   const q: Quote = {
@@ -43,6 +45,7 @@ export async function quote(offer: Offer, tool: string): Promise<Quote> {
     amountHbar: Math.round((providerHbar + myanaFeeHbar) * 1e8) / 1e8,
     payTo: await payTo(), network: 'hedera-testnet',
     breakdown: { providerHbar, myanaFeeHbar },
+    ...(price ? { provider: { payTo: price.requirement.payTo, tinybar: price.requirement.amount, network: price.requirement.network, ens: price.ens } } : {}),
     issuedAt: new Date(now).toISOString(), expiresAt: new Date(now + TTL_MS).toISOString(),
   };
   quotes.set(q.quoteId, q);

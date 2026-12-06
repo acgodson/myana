@@ -1,4 +1,4 @@
-// Myana's money ledger: fees received and what Myana itself pays, one line each.
+// Myana's money ledger: what buyers paid, what Myana paid (providers, HCS fees) and refunds it owes, one line each.
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import { mirror, mirrorTxId, waitFor } from '../hedera/mirror.ts';
 export type MoneyEntry = {
   id: string;
   at: string;
-  kind: 'revenue' | 'cost';
+  kind: 'revenue' | 'cost' | 'refund_due';
   what: string;
   amountHbar: number;
   tx: string;
@@ -43,8 +43,8 @@ export function money(dir = process.env.MYANA_HOME ?? path.join(process.cwd(), '
 
 export function totals(entries: MoneyEntry[]) {
   const sum = (k: MoneyEntry['kind']) => round(entries.filter(e => e.kind === k).reduce((s, e) => s + e.amountHbar, 0));
-  const revenueHbar = sum('revenue'), costHbar = sum('cost');
-  return { revenueHbar, costHbar, netHbar: round(revenueHbar - costHbar) };
+  const revenueHbar = sum('revenue'), costHbar = sum('cost'), refundDueHbar = sum('refund_due');
+  return { revenueHbar, costHbar, refundDueHbar, netHbar: round(revenueHbar - costHbar - refundDueHbar) };
 }
 
 export async function recordHcsCost(sdkTxId: string, what: string) {

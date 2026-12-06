@@ -1,4 +1,4 @@
-// Settle a quote: check the HBAR payment on the mirror node, then make the call and book the fee.
+// Settle a quote: check the buyer's HBAR payment on the mirror node, make the call (paying the provider over x402 if it asks), book it all.
 import { callAgent } from '../call.ts';
 import type { Offer } from '../core/types.ts';
 import { hashscanTx, mirror, mirrorOrNull, waitFor } from '../hedera/mirror.ts';
@@ -40,11 +40,14 @@ export async function settle(quoteId: string, tx: string, call: { offer: Offer; 
     if (book.usedTx(paid.tx)) throw new Error(`payment ${tx} was already used`);
     used.add(quoteId); used.add(key);
     let out: Awaited<ReturnType<typeof callAgent>> | undefined, failure: unknown;
-    try { out = await callAgent(call.offer, call.tool, call.args, call.task, call.completed); } catch (e) { failure = e; }
-    // TODO: pay the provider its share once a provider publishes an HBAR price and a Hedera pay-to, and book it as a cost.
+    try { out = await callAgent(call.offer, call.tool, call.args, call.task, call.completed, { maxTinybar: BigInt(q.provider?.tinybar ?? 0) }); } catch (e) { failure = e; }
     const receiptId = out?.receipt.id ?? (failure as { receipt?: string }).receipt;
     book.add({ kind: 'revenue', what: `fee for ${call.offer.name} ${call.tool}`, amountHbar: paid.amountHbar, tx: paid.tx, counterparty: paid.payer, receiptId });
-    if (!out) throw failure;
-    return { ...out, paid };
+    if (out?.provider) book.add({ kind: 'cost', what: `x402 payment to ${call.offer.name} for ${call.tool}`, amountHbar: out.provider.hbar, tx: out.provider.tx, counterparty: `${call.offer.name} ${out.provider.payTo}`, receiptId });
+    if (!out) {
+      book.add({ kind: 'refund_due', what: `refund for failed ${call.offer.name} ${call.tool}`, amountHbar: paid.amountHbar, tx: paid.tx, counterparty: paid.payer, receiptId });
+      throw Object.assign(new Error(`${(failure as Error).message}; your payment ${paid.tx} is recorded as refund due`), { receipt: receiptId });
+    }
+    return { ...out, paid, breakdown: q.breakdown };
   } finally { settling.delete(key); }
 }
