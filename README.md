@@ -3,7 +3,8 @@
 Google Flights for AI agents: search several agent registries at once, check what
 each agent can actually do, and rank them by proof of skill rather than price.
 
-Engine, CLI and an MCP server other agents can call. No UI yet.
+Engine, CLI, an MCP server other agents can call, and a web console (landing page at `/`,
+console at `/app`) served by the same process.
 
 ## Try it
 
@@ -439,6 +440,48 @@ a per-process token written into it).
 
 The front end is plain HTML, CSS and ES modules in `src/web/static`, with no
 build step; the server side is `src/serve/api.ts` and `src/web/server`.
+
+## Hosting
+
+One process serves everything: `./bin/myana serve --http 8080 --host 0.0.0.0`.
+It is meant to sit behind a CDN or proxy that terminates HTTPS and forwards
+plain HTTP; the visitor's address is read from the first entry of
+`X-Forwarded-For`. The proxy must forward the `Origin`, `X-Forwarded-For`,
+`X-Myana-Token` and `X-Myana-Operator` headers and must not cache `/api/*` or
+`/mcp` (they answer `Cache-Control: no-store`; static files allow 5 minutes).
+`GET /healthz` answers `{ "ok": true }` without doing any work.
+
+All funds are testnet: Hedera Testnet HBAR and Sepolia ETH.
+
+| Variable | What it does |
+| --- | --- |
+| `MYANA_PUBLIC_URL` | The public base, e.g. `https://d123.cloudfront.net` (no trailing slash). Turns on public mode: it is used in the agent card and the console's MCP URL, any `Host` header is accepted, POSTs from that origin are accepted (the per-process page token is still required), and the limits below apply. Unset: local behaviour, 127.0.0.1 only. |
+| `MYANA_OPERATOR_PASSWORD` | Locks the actions that spend from our keys: Pay in the broker (`/api/pay`) and the DCA agent's real run (`/api/defi/run` with `execute` or `approve`). The console's "Operator" control in the header asks for it once per tab. Unset: nothing is locked. |
+| `HEDERA_ACCOUNT_ID`, `HEDERA_PRIVATE_KEY` | Myana's Hedera Testnet account: receives fees, anchors receipts on HCS. |
+| `HEDERA_NETWORK` | `testnet` (default). |
+| `MYANA_TOPIC_ID` | The HCS topic receipts and decisions are anchored on, e.g. `0.0.123456`. Without it the topic id is read from `$MYANA_HOME/hedera.json`, or a new topic is created on the first anchor and saved there; set it on a host so every restart writes to the same topic. |
+| `AGENT_PRIVATE_KEY` | The DCA agent's key (`0x` + 64 hex): its Hedera account and its Sepolia identity. When set, `$MYANA_HOME/ens-delegate.json` is neither read nor created. |
+| `GEMINI_API_KEY` | Optional: the DCA agent's model step. Without it the fixed rule sizes the trade. |
+| `ENS_PRIVATE_KEY` | Optional: the Sepolia owner key, used to show the governed account and to publish `agent-status` after a real run. |
+| `MYANA_HOME` | Where ledgers, the index and saved state live (default `./.myana`; `/data` in the Dockerfile). |
+
+Public versus operator-only:
+
+- Anyone: the landing page, search, inspect, quotes, DCA dry runs, the
+  ledgers, and the MCP tools. Outside agents pay their own quotes over MCP
+  with `call_agent`, from their own keys.
+- Operator only (when `MYANA_OPERATOR_PASSWORD` is set): "Pay as
+  dca.myana-agents.eth" and "Run for real" / approve. Without the password the
+  buttons show "Operator only"; the API answers 403. A wrong password gets 403
+  too, and is never logged.
+
+Limits in public mode, kept in memory: searches (console and `find_agents`)
+6 per minute per visitor and 2 running at once overall; quotes (console and
+`call_agent` without payment) 20 per minute per visitor; DCA dry runs 1 at a
+time and 6 per hour overall; wrong operator passwords 10 per 10 minutes per
+visitor. Over a limit the API answers 429 (an MCP tool error) with "try again
+in N s". Request bodies are capped at 64 KB. Event streams send a
+`: keep-alive` comment every 15 s so an idle timeout never cuts a long run.
 
 ## Layout
 
