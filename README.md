@@ -12,6 +12,7 @@ Engine and CLI first. No UI yet.
     ./bin/myana inspect 1
     ./bin/myana call 1 get_price '{}'
     ./bin/myana ledger
+    ./bin/myana anchor      # needs a Hedera testnet account in .env
 
 Needs Node 23.6 or newer. No API keys. The first search downloads a small
 language model (about 25 MB) used to compare task and skill text.
@@ -44,17 +45,22 @@ time that agent is ranked.
 
 All results are real records from those registries. Nothing is seeded or mocked.
 
+## On Hedera Testnet
+
+Receipt hashes are published to topic [0.0.11761725](https://hashscan.io/testnet/topic/0.0.11761725).
+Only hashes and public ids are written, never task text or responses.
+
 ## Layout
 
     src/core      data model, similarity, ranking, request parsing, receipts
     src/sources   one adapter per registry
     src/probe     live checks (MCP, A2A)
+    src/hedera    receipt anchoring (HCS)
     src/pipeline  discover -> probe -> add evidence -> rank
     src/cli.ts    the command line
 
 ## Not built yet
 
-- Anchoring receipts on Hedera (HCS), which is what turns "probed" into "proven"
 - Payments, approval and budget enforcement
 - ENSv2 names, Bloxchain governed account
 - Calling A2A and x402 agents (only MCP calls work today)
