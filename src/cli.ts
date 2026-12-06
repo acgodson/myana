@@ -7,6 +7,9 @@ import { ledger } from './core/receipts.ts';
 import { parseBudget, parseRequest } from './core/request.ts';
 import type { Offer, Protocol, Scored } from './core/types.ts';
 import { callAgent } from './call.ts';
+import { money } from './pay/money.ts';
+import { priceOf } from './pay/x402.ts';
+import type { PaymentRequired } from './probe/mcp.ts';
 import { search } from './pipeline.ts';
 import { probeOffer } from './probe/index.ts';
 import { CHAINS, buildIndex, endpointsOf, indexFile } from './sources/erc8004.ts';
@@ -24,7 +27,9 @@ const HELP = `myana — find the right agent, not just the cheapest
       --top 5                      how many to print
       --json                       machine-readable output
   myana inspect <n|id>             full detail for a result of the last search
-  myana call <n|id> <tool> '<json args>'   invoke an MCP tool and write a receipt (free: you are the operator using your own tool)
+  myana call <n|id> <tool> '<json args>'   invoke an MCP tool and write a receipt (no Myana fee: you are the operator)
+      --pay                        if the provider asks for payment (x402, Hedera Testnet), pay it from Myana's operator account;
+                                   without it the price is printed and nothing is paid (cap MYANA_MAX_PROVIDER_HBAR, default 0.25)
   myana serve                      be an MCP server other agents can call: find_agents, inspect_agent, call_agent (stdio)
                                    search and inspect are free; call_agent costs a fee in HBAR on Hedera Testnet (MYANA_FEE_HBAR, default 0.05)
       --http 8799                  serve streamable HTTP on this port instead, with an agent card
@@ -96,7 +101,7 @@ async function main() {
       limit: { type: 'string', default: '20' }, probe: { type: 'string', default: '8' }, top: { type: 'string', default: '5' },
       max: { type: 'string' }, live: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
       base: { type: 'string' }, daily: { type: 'string' }, 'auto-limit': { type: 'string' }, execute: { type: 'boolean' }, approve: { type: 'boolean' },
-      label: { type: 'string' }, address: { type: 'string' }, http: { type: 'string' }, host: { type: 'string' }, hbar: { type: 'string' },
+      label: { type: 'string' }, address: { type: 'string' }, http: { type: 'string' }, host: { type: 'string' }, hbar: { type: 'string' }, pay: { type: 'boolean' },
     },
   });
   if (!cmd || v.help || cmd === 'help') return console.log(HELP);
@@ -141,10 +146,25 @@ async function main() {
 
   if (cmd === 'call') {
     const [ref, tool, json = '{}'] = rest;
-    if (!ref || !tool) throw new Error(`usage: myana call <n|id> <tool> '<json args>'`);
+    if (!ref || !tool) throw new Error(`usage: myana call <n|id> <tool> '<json args>' [--pay]`);
     const task: string = JSON.parse(readFileSync(lastFile, 'utf8')).request.task;
-    const { result, receipt } = await callAgent(pick(ref).offer, tool, JSON.parse(json), task);
+    const offer = pick(ref).offer;
+    let out: Awaited<ReturnType<typeof callAgent>>;
+    try { out = await callAgent(offer, tool, JSON.parse(json), task, undefined, v.pay ? {} : undefined); } catch (e) {
+      const asked = (e as { asked?: PaymentRequired }).asked;
+      if (!asked) throw e;
+      const p = await priceOf(offer, asked);
+      console.log(`${bold('Price')}     ${p.hbar} HBAR to ${p.requirement.payTo} on ${p.requirement.network}, over x402 ${dim(`(facilitator fee payer ${p.requirement.extra?.feePayer})`)}`);
+      if (p.ens) console.log(`${bold('Payee')}     ${p.requirement.payTo} matches hedera.account on ${p.ens}`);
+      console.log(`\nNothing was paid. To pay it from Myana's operator account (${process.env.HEDERA_ACCOUNT_ID ?? 'HEDERA_ACCOUNT_ID'}), run again with --pay`);
+      return;
+    }
+    const { result, receipt, provider } = out;
     for (const c of result.content ?? []) if (c.text) console.log(c.text);
+    if (provider) {
+      money().add({ kind: 'cost', what: `x402 payment to ${offer.name} for ${tool} (operator call)`, amountHbar: provider.hbar, tx: provider.tx, counterparty: `${offer.name} ${provider.payTo}`, receiptId: receipt.id });
+      console.log(`\n${bold('Paid')}      ${provider.hbar} HBAR to ${offer.name} (${provider.payTo}) via x402 ${provider.hashscan}`);
+    }
     console.log(dim(`\nreceipt ${receipt.id} · ${receipt.outcome} · ${receipt.ms}ms · not anchored yet`));
     return;
   }
