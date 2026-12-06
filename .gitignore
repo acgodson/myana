@@ -3,3 +3,4 @@ node_modules
 .myana
 deploy/aws.env
 .DS_Store
+seed/
