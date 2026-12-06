@@ -1,3 +1,12 @@
 {
-  "names": []
+  "names": [
+    {
+      "name": "dca.myana-agents.eth",
+      "note": "Myana fleet"
+    },
+    {
+      "name": "hederaoracle.myana-agents.eth",
+      "note": "listed by Myana"
+    }
+  ]
 }
