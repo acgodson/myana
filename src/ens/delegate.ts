@@ -9,13 +9,13 @@ import { delegateKey, loadState, saveState } from './state.ts';
 import { GAS } from './steps.ts';
 import type { Log } from './setup.ts';
 
-const SETTER_ROLE = 1n << 4n;  // ROLE_SET_TEXT in PermissionedResolver
+export const SETTER_ROLE = 1n << 4n;  // ROLE_SET_TEXT in PermissionedResolver
 
 export type Verdict = { tx?: string; ok: boolean; line: string };
-export type DelegateResult = { address: Address; gasUsed: bigint; allowed?: Verdict; rejected?: Verdict };
+export type DelegateResult = { address: Address; gasUsed: bigint; grantTx?: string; allowed?: Verdict; rejected?: Verdict };
 
 /** The resolver resource for a text key: grants are per key, across every name of the resolver. */
-const textResource = (key: string) => BigInt(keccak256(stringToHex(key)));
+export const textResource = (key: string) => BigInt(keccak256(stringToHex(key)));
 
 export async function delegate(owner: PrivateKeyAccount, opts: { label?: string; address?: Address }, log: Log): Promise<DelegateResult> {
   const fleet = loadFleet(opts.label);
@@ -48,14 +48,15 @@ export async function delegate(owner: PrivateKeyAccount, opts: { label?: string;
   }
 
   // Grant only the setter for this one key, on this one resolver.
+  let grantTx: string | undefined;
   const has = await pub().readContract({ address: L.ownResolver, abi, functionName: 'hasRoles', args: [textResource(key), SETTER_ROLE, target] });
   if (has) log('grant', `skip: ${target} can already set ${key} on ${name}`);
   else {
     const setter = encodeFunctionData({ abi, functionName: 'setText', args: ['0x', key, ''] });  // only the selector and key matter
-    const tx = await sendFrom(owner, `grant ${key}`, { address: L.ownResolver, functionName: 'grantSetterRoles', args: [setter, target] });
-    state.delegate = { address: target, grantTx: tx }; saveState(state);
+    grantTx = await sendFrom(owner, `grant ${key}`, { address: L.ownResolver, functionName: 'grantSetterRoles', args: [setter, target] });
+    state.delegate = { address: target, grantTx }; saveState(state);
   }
-  if (!delegateAccount) return { address: target, gasUsed };
+  if (!delegateAccount) return { address: target, gasUsed, grantTx };
 
   // Gas money for the demonstration, from the owner.
   const need = 2_000_000_000_000_000n;  // 0.002 Sepolia ETH: real gas use is several times the fork's
