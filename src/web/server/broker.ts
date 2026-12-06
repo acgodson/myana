@@ -9,13 +9,14 @@ import type { Send } from './stream.ts';
 export const BUYER = 'dca.myana-agents.eth';
 let paying = false;
 
-export async function getQuote(body: { id?: string; tool?: string }) {
+export async function getQuote(body: { id?: string; tool?: string; arguments?: unknown }) {
   const { scored } = lookup(String(body.id ?? ''));
   const tool = String(body.tool ?? '');
   if (!tool) throw new Error('pick a tool');
   if (!scored.offer.endpoints.mcp) throw new Error(`${scored.offer.name} has no MCP endpoint; only MCP calls are brokered so far`);
   if (scored.offer.tools?.length && !scored.offer.tools.some(t => t.name === tool)) throw new Error(`${scored.offer.name} has no tool "${tool}"`);
-  const q = await quote(scored.offer, tool);
+  const args = body.arguments && typeof body.arguments === 'object' && !Array.isArray(body.arguments) ? body.arguments : {};
+  const q = await quote(scored.offer, tool, args);
   const buyer = await agentAccount().catch(() => undefined);
   return { quote: q, agent: scored.offer.name, buyer: buyer ? { name: BUYER, accountId: buyer.accountId, balanceHbar: buyer.balanceHbar } : { name: BUYER } };
 }
@@ -63,7 +64,7 @@ export async function runPay(body: { quoteId?: string; id?: string; tool?: strin
       const p = (provider ?? {}) as Record<string, any>;
       const ptx = first(p.tx, p.hash, p.txId) as string | undefined;
       step(send, 'provider', ptx ? 'done' : 'skipped', {
-        text: ptx ? `${first(p.amountHbar, providerHbar)} HBAR forwarded to the provider${p.payTo ? ` ${first(p.payTo.accountId, p.payTo)}` : ''}` : `provider part ${providerHbar} HBAR: no payment reported`,
+        text: ptx ? `${first(p.hbar, p.amountHbar, providerHbar)} HBAR forwarded to the provider${p.payTo ? ` ${first(p.payTo.accountId, p.payTo)}` : ''}` : `provider part ${providerHbar} HBAR: no payment reported`,
         url: ptx ? first(p.hashscan, p.url, hashscanTx(ptx)) : undefined,
       });
     }

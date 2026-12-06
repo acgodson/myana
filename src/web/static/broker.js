@@ -56,7 +56,7 @@ function renderCall() {
     quoteBtn.textContent = 'Quoting…';
     reset();
     try {
-      const q = await post('/quote', { id: o.id, tool: select.value });
+      const q = await post('/quote', { id: o.id, tool: select.value, arguments: parsed });
       current = { quote: q.quote, buyer: q.buyer, id: o.id, tool: select.value, args: parsed };
       setStep('quote', { status: 'done', body: quoteBody(q.quote) });
       setStep('pay', { status: 'ready', body: payBody(q) });
@@ -132,10 +132,10 @@ function quoteBody(q) {
       h('span', { class: 'total', text: 'Total' }), h('span', { class: 'r total', text: hbar(q.amountHbar) })),
     h('dl', { class: 'kv', style: { marginTop: '12px' } },
       h('dt', { text: 'Pay to' }), h('dd', {}, link(`https://hashscan.io/testnet/account/${q.payTo.accountId}`, q.payTo.accountId), ' ', h('span', { class: 'mono muted', title: q.payTo.evmAddress, text: middle(q.payTo.evmAddress, 6, 4) })),
-      q.breakdown?.providerPayTo ? [h('dt', { text: 'Provider' }), h('dd', { class: 'mono', text: JSON.stringify(q.breakdown.providerPayTo) })] : null,
+      q.provider ? [h('dt', { text: 'Provider' }), h('dd', {}, h('span', { class: 'mono', title: q.provider.payTo, text: middle(String(q.provider.payTo), 10, 6) }), q.provider.ens ? h('span', { class: 'muted', text: `  ${q.provider.ens}` }) : null, h('span', { class: 'muted small', text: `  paid by Myana over x402 on ${q.provider.network}` }))] : null,
       h('dt', { text: 'Quote' }), h('dd', { class: 'mono', title: q.quoteId, text: middle(q.quoteId, 8, 4) }),
       h('dt', { text: 'Expires' }), h('dd', { text: `${when(q.expiresAt)} (10 minutes)` })),
-    providerHbar === 0 ? h('p', { class: 'small muted', style: { marginTop: '8px' }, text: 'This provider publishes no HBAR price and Hedera pay-to, so its part is 0.' }) : null);
+    providerHbar === 0 ? h('p', { class: 'small muted', style: { marginTop: '8px' }, text: 'This provider asks no x402 payment, so its part is 0.' }) : h('p', { class: 'small muted', style: { marginTop: '8px' }, text: 'Myana forwards the provider part after verifying your payment.' }));
 }
 
 function payBody(q) {
@@ -153,8 +153,8 @@ async function pay() {
     await stream('/pay', { quoteId: c.quote.quoteId, id: c.id, tool: c.tool, arguments: c.args }, ev => {
       if (ev.type === 'error') { failRunning(ev.message); return; }
       if (ev.type !== 'step' || ev.key === 'quote') return;
-      const links = ev.url ? [{ label: ev.key === 'pay' ? 'HashScan' : ev.key === 'verify' ? 'transaction on HashScan' : 'HashScan', url: ev.url }] : [];
-      const lines = ev.key === 'pay' && ev.tx ? [`tx ${middle(ev.tx, 10, 8)}`] : undefined;
+      const links = ev.url ? [{ label: ev.key === 'pay' && ev.tx ? `payment ${middle(ev.tx, 10, 8)} on HashScan` : ev.key === 'verify' ? 'mirror node record on HashScan' : 'HashScan', url: ev.url }] : [];
+      const lines = undefined;
       if (ev.key === 'result') { setStep('result', { status: 'done', text: undefined, body: untrusted(ev.result) }); return; }
       if (ev.key === 'receipt') { setStep('receipt', { status: 'done', text: undefined, body: receiptBody(ev) }); return; }
       setStep(ev.key, { status: ev.status, text: ev.text, links, lines });
