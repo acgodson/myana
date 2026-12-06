@@ -100,3 +100,12 @@ export async function layout(owner: Address, label: string): Promise<Layout> {
     subRegistry: predict(registrySalt(parent)),
   };
 }
+
+/** The public RPC is several nodes; one may not have the last block yet. Try again before giving up. */
+export async function settled<T>(read: () => Promise<T>, tries = 6): Promise<T> {
+  for (let i = 1; ; i++) {
+    try { const v = await read(); if (v || i >= tries) return v; }
+    catch (e) { if (i >= tries) throw e; }
+    await new Promise(r => setTimeout(r, 4000));
+  }
+}

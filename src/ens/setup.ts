@@ -7,8 +7,7 @@ import type { PrivateKeyAccount } from 'viem/accounts';
 import { appendToFile } from './catalogue.ts';
 import {
   ALL_ROLES, ETH_REGISTRAR, ETH_REGISTRY, FACTORY, MOCK_USDC, NO_REFERRER, RESOLVER_IMPL, SUBNAME_ROLES, USER_REGISTRY_IMPL, YEAR,
-  abi, dnsName, labelId, layout, pub, registryInitAbi, registrySalt, resolverSalt, txUrl, wallet, type Layout,
-} from './chain.ts';
+  abi, dnsName, labelId, layout, pub, registryInitAbi, registrySalt, resolverSalt, txUrl, wallet, type Layout, settled } from './chain.ts';
 import { loadFleet, wanted, type Fleet, type Want } from './fleet.ts';
 import { resolveName } from './resolve.ts';
 import { loadState, saveState, type EnsState } from './state.ts';
@@ -97,7 +96,7 @@ export async function setup(account: PrivateKeyAccount, o: Observed, log: Log): 
   let gasUsed = 0n;
   state.addresses = { mainResolver: L.mainResolver, ownResolver: L.ownResolver, subRegistry: L.subRegistry };
   const send = async (step: string, p: { address: Address; abi?: any; functionName: string; args: unknown[] }, shown = step) => {
-    const { request } = await pub().simulateContract({ abi, ...p, account } as any);  // fail before paying gas
+    const { request } = await settled(() => pub().simulateContract({ abi, ...p, account } as any));  // fail before paying gas
     const hash = await w.writeContract(request as any);
     state.txs[step] = hash; saveState(state);
     const r = await pub().waitForTransactionReceipt({ hash });
@@ -136,7 +135,7 @@ export async function setup(account: PrivateKeyAccount, o: Observed, log: Log): 
   if (await hasCode(L.subRegistry)) log('subregistry', `skip: deployed at ${L.subRegistry}`);
   else await send('subregistry', { address: FACTORY, functionName: 'deployProxy', args: [USER_REGISTRY_IMPL, registrySalt(L.parent),
     encodeFunctionData({ abi: registryInitAbi, functionName: 'initialize', args: [[{ account: owner, roleBitmap: ALL_ROLES }]] })] });
-  for (const a of [L.mainResolver, L.ownResolver, L.subRegistry]) if (!(await hasCode(a))) throw new Error(`no contract at predicted address ${a}`);
+  for (const a of [L.mainResolver, L.ownResolver, L.subRegistry]) if (!(await settled(() => hasCode(a)))) throw new Error(`no contract at predicted address ${a}`);
 
   // 4. Register once a mined block is past the commitment age (register() checks block time, not wall time).
   if (reg === 'commit' || reg === 'wait' || reg === 'register') {
