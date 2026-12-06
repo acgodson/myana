@@ -1,6 +1,6 @@
 // `myana agent` and `myana money`: the paying agent's account, and Myana's own revenue and costs.
 import { decisions } from '../defi/decisions.ts';
-import { hashscanTx, mirror } from '../hedera/mirror.ts';
+import { hashscanTx, mirror, mirrorTxId } from '../hedera/mirror.ts';
 import { agentAccount, agentKey, fund, fundCommand } from './agent.ts';
 import { money, totals } from './money.ts';
 
@@ -24,7 +24,7 @@ export async function agent(rest: string[], v: { hbar?: string; execute?: boolea
     row('Amount', `${hbar(amount)}: the agent's spending money, set by the human owner`);
     if (!v.execute) return console.log(`\n${bold('Dry run')}: nothing was sent. To send:\n  ${fundCommand(amount)}`);
     const r = await fund(amount);
-    row('Sent', `${r.status} ${hashscanTx(r.txId)}`);
+    row('Sent', `${r.status} ${hashscanTx(mirrorTxId(r.txId))}`);
     return;
   }
   if (rest.length) throw new Error('usage: myana agent [fund --hbar 10 [--execute]]');
