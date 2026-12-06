@@ -124,7 +124,7 @@ export function toOffer(chain: Chain, a: IndexedAgent): Offer {
     protocols: Object.keys(endpoints) as Protocol[],
     endpoints,
     skills,
-    url: `https://www.8004scan.io/agents/${chain.slug}/${a.agentId}`,
+    url: `https://8004scan.io/agents/${chain.slug}/${a.agentId}`,
     fetchedAt: a.fetchedAt,
   };
 }
