@@ -1,4 +1,3 @@
-// Settle a quote: check the buyer's HBAR payment on the mirror node, make the call (paying the provider over x402 if it asks), book it all.
 import { callAgent } from '../call.ts';
 import type { Offer } from '../core/types.ts';
 import { hashscanTx, mirror, mirrorOrNull, waitFor } from '../hedera/mirror.ts';

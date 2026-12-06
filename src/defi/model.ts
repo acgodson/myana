@@ -1,10 +1,8 @@
-// The model's part of the decision: it reads the live data and proposes buy or skip,
-// a size and a reason. It only proposes; decide() applies the hard limits afterwards.
 import type { Inputs, Limits } from './decide.ts';
 
 export type Proposal = { model: string; action: 'buy' | 'skip'; amountHbar: number; reasoning: string };
 
-const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite'; // cheap class; one short call per decision
+const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
 
 const prompt = (x: Inputs, l: Limits) => `You run a small dollar-cost-averaging job on Hedera Testnet: it periodically swaps HBAR for SAUCE on SaucerSwap.
 Decide whether to buy now and how much HBAR to spend. Be conservative; skipping is fine.
@@ -20,7 +18,6 @@ Live data:
 Policy you work within (enforced after you answer): usual size ${l.baseHbar} HBAR, at most ${l.maxHbar} HBAR per trade, ${l.dailyHbar} HBAR per day; above ${l.autoHbar} HBAR a human must approve; a risk check that reports the token unsafe to hold blocks the buy; a "caution" verdict caps the buy at half the usual size, so with a caution the normal choice is a small buy, and skipping needs a stronger reason than the caution itself.
 Answer with the action, the amount in HBAR (0 when skipping) and two or three sentences of reasoning that cite the numbers.`;
 
-/** Ask Gemini for a proposal. Returns undefined (with a note) when there is no key or the call fails. */
 export async function propose(x: Inputs, l: Limits): Promise<{ proposal?: Proposal; note?: string }> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { note: 'no GEMINI_API_KEY: sized by the fixed rule instead' };

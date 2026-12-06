@@ -1,4 +1,3 @@
-// The DCA agent as a customer of Myana: its own key, its own Hedera account (created by alias), its payments.
 import { createWalletClient, http, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { hederaTestnet } from 'viem/chains';

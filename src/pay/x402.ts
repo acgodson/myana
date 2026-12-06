@@ -1,4 +1,3 @@
-// x402 on Hedera Testnet: read a provider's 402, check it against Myana's guards, pay it from Myana's operator account.
 import type { Offer } from '../core/types.ts';
 import { resolveName } from '../ens/resolve.ts';
 import { hashscanTx, mirrorTxId } from '../hedera/mirror.ts';

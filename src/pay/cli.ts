@@ -1,4 +1,3 @@
-// `myana agent` and `myana money`: the paying agent's account, and Myana's own revenue and costs.
 import { decisions } from '../defi/decisions.ts';
 import { hashscanTx, mirror, mirrorTxId } from '../hedera/mirror.ts';
 import { agentAccount, agentKey, fund, fundCommand } from './agent.ts';

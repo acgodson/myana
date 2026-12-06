@@ -1,4 +1,3 @@
-// A token risk check bought through Myana: search, quote, pay, call. The reply is untrusted: only a verdict word and short reasons are kept.
 import type { Offer } from '../core/types.ts';
 import { payQuote } from '../pay/agent.ts';
 import { quote } from '../pay/quote.ts';

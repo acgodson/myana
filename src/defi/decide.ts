@@ -1,16 +1,11 @@
-// The DCA decision: buy SAUCE with a small amount of HBAR, sized by live data,
-// or skip when the data cannot be trusted. A model may propose the action and size;
-// the checks and limits here are hard and apply to whatever it proposes. No I/O, so
-// every decision can be replayed from its inputs and the proposal.
-
 export type Inputs = {
-  agentPriceUsd?: number;   // HBAR/USD from a third-party agent found through Myana
-  change24h?: number;       // HBAR 24h change in percent, from the same agent
-  oraclePriceUsd: number;   // HBAR/USD from the on-chain oracle
+  agentPriceUsd?: number;
+  change24h?: number;
+  oraclePriceUsd: number;
   oracleAgeSec: number;
-  reserveHbar: number;      // pool reserves, whole tokens
+  reserveHbar: number;
   reserveSauce: number;
-  spentTodayHbar: number;   // already swapped today (UTC), from the decisions log
+  spentTodayHbar: number;
   risk?: { agent: string; verdict?: string; reasons: string[]; unsafe: boolean };
 };
 
@@ -23,13 +18,11 @@ export const MAX_ORACLE_AGE_SEC = 2 * 3600;
 export const MAX_PRICE_GAP = 0.02;
 export const MAX_IMPACT = 0.01;
 export const SLIPPAGE = 0.005;
-const FEE = 0.003; // SaucerSwap V1 pools charge 0.3%, like Uniswap V2
+const FEE = 0.003;
 
-/** What a constant-product pool pays out for amountIn, after the fee. */
 export const poolOut = (amountIn: number, reserveIn: number, reserveOut: number) =>
   (amountIn * (1 - FEE) * reserveOut) / (reserveIn + amountIn * (1 - FEE));
 
-/** How far the trade moves the pool price against us. */
 export const priceImpact = (amountIn: number, reserveIn: number) => amountIn / (reserveIn + amountIn);
 
 const r = (x: number, d = 4) => Number(x.toFixed(d));
@@ -60,7 +53,6 @@ export function decide(x: Inputs, limits: Limits = DEFAULT_LIMITS, proposal?: Mo
     if (proposal.action === 'skip' || proposal.amountHbar <= 0) return skip(reasons, 'the model chose not to buy');
     size = proposal.amountHbar;
   } else {
-    // When HBAR is strong each HBAR buys more SAUCE, so buy more; when weak, buy less.
     let mult = 1;
     if (x.change24h === undefined) reasons.push('no 24h change available: base size');
     else if (x.change24h >= 5) { mult = 1.5; reasons.push(`HBAR is up ${r(x.change24h, 2)}% in 24h (>= +5%): each HBAR buys more, size x1.5`); }
@@ -82,7 +74,7 @@ export function decide(x: Inputs, limits: Limits = DEFAULT_LIMITS, proposal?: Mo
   reasons.push(`price impact ${r(impact * 100, 3)}% (limit ${MAX_IMPACT * 100}%)`);
 
   const quote = poolOut(size, x.reserveHbar, x.reserveSauce);
-  const minOut = Math.floor(quote * (1 - SLIPPAGE) * 1e6) / 1e6; // SAUCE has 6 decimals
+  const minOut = Math.floor(quote * (1 - SLIPPAGE) * 1e6) / 1e6;
   reasons.push(`expect ${r(quote, 6)} SAUCE, accept no less than ${minOut} (${SLIPPAGE * 100}% slippage)`);
 
   const needsApproval = size > limits.autoHbar;

@@ -1,4 +1,3 @@
-// `myana defi`: print the plan, and execute it only when asked.
 import { DEFAULT_LIMITS, type Limits } from './decide.ts';
 import { decisions } from './decisions.ts';
 import { cannotPay, execute, logSkip, plan, type Plan } from './agent.ts';
@@ -26,7 +25,6 @@ function limitsFrom(v: Flags): Limits {
   return { baseHbar: num(v.base, DEFAULT_LIMITS.baseHbar, 'base'), maxHbar: num(v.max, DEFAULT_LIMITS.maxHbar, 'max'), dailyHbar: num(v.daily, DEFAULT_LIMITS.dailyHbar, 'daily'), autoHbar: num(v['auto-limit'], DEFAULT_LIMITS.autoHbar, 'auto-limit') };
 }
 
-// The command to run for real, keeping any limits the user set.
 function executeCommand(v: Flags, p: Plan) {
   const keep = (['base', 'max', 'daily', 'auto-limit'] as const).filter(k => v[k] !== undefined).map(k => `--${k} ${v[k]}`);
   return ['./bin/myana defi', ...keep, '--execute', p.decision.needsApproval ? '--approve' : ''].filter(Boolean).join(' ');

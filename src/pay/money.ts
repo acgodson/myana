@@ -1,4 +1,3 @@
-// Myana's money ledger: what buyers paid, what Myana paid (providers, HCS fees) and refunds it owes, one line each.
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

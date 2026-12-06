@@ -1,4 +1,3 @@
-// Quotes for brokered calls: the provider's x402 price plus Myana's fee, paid in HBAR on Hedera Testnet to Myana's own account.
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

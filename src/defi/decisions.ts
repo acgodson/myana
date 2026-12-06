@@ -1,5 +1,3 @@
-// The local decisions log: one line per DCA decision, executed or skipped.
-// Its hash is what gets anchored on HCS, and it is where the daily limit is counted.
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -14,7 +12,7 @@ export type DecisionRecord = {
   tx?: string;
   status: 'skipped' | 'success' | 'reverted' | 'unconfirmed' | 'aborted';
   error?: string;
-  hash: string;             // sha256 of the record body: this is what gets anchored
+  hash: string;
   anchor?: { network: string; topicId: string; sequence: number; txId?: string };
 };
 
@@ -39,7 +37,6 @@ export function decisions(dir = process.env.MYANA_HOME ?? path.join(process.cwd(
       const rows = all().map(r => (r.id === id ? { ...r, anchor } : r));
       writeFileSync(file, rows.map(r => JSON.stringify(r)).join('\n') + '\n');
     },
-    /** HBAR actually swapped today (UTC). Only successful swaps count. */
     spentToday(now = new Date()) {
       const day = now.toISOString().slice(0, 10);
       return all().filter(r => r.status === 'success' && r.at.startsWith(day)).reduce((s, r) => s + r.decision.amountHbar, 0);

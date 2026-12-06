@@ -1,5 +1,3 @@
-// The DCA agent: gather live data, decide, and (only when asked) act.
-// plan() reads and simulates; execute() is the only part that spends.
 import { decide, type Decision, type Inputs, type Limits } from './decide.ts';
 import { decisions, type DecisionRecord } from './decisions.ts';
 import { findPriceAgent, PRICE_TASK, type Caller, type PriceLookup } from './price.ts';
@@ -36,14 +34,12 @@ async function readAccount(): Promise<Account> {
   return a;
 }
 
-/** The agent buys the price lookup through Myana: quote, pay the fee from its own account, Myana verifies and calls. */
 const paidCall: Caller = async (o, tool, completed) => {
   const q = await quote(o, tool);
   const tx = await payQuote(q);
   return settle(q.quoteId, tx, { offer: o, tool, args: {}, task: PRICE_TASK, completed });
 };
 
-/** Why the agent cannot pay for its lookup, if it cannot. */
 export async function cannotPay(): Promise<string | undefined> {
   const a = await agentAccount();
   if (!a) return `the agent has no Hedera account yet. Fund it first: ${fundCommand()}`;
@@ -52,7 +48,6 @@ export async function cannotPay(): Promise<string | undefined> {
   return undefined;
 }
 
-// The public Hedera RPC sometimes answers "Service Unavailable"; a short retry gets past it.
 async function again<T>(read: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
     try { return await read(); } catch (e) { if (i >= 3) throw e; await new Promise(r => setTimeout(r, 3000)); }
@@ -95,7 +90,6 @@ export type Execution = {
   auditError?: string;
 };
 
-/** Log the decision, then anchor it. An HCS failure is an audit failure, never a swap failure. */
 async function logAndAnchor(r: Omit<DecisionRecord, 'id' | 'hash' | 'at'>, out: Execution): Promise<Execution> {
   const book = decisions();
   const record = book.add(r);
@@ -124,7 +118,6 @@ export async function execute(p: Plan, approved: boolean): Promise<Execution> {
   if (!a.associated) {
     out.association = await ss.associate(agentWallet());
     if (out.association.status !== 'SUCCESS') return { ...out, refused: `token association failed: ${out.association.status}` };
-    // The simulation reads through the mirror node, which sees the association a few seconds late.
     for (let i = 0; i < 15 && !(await ss.isAssociated(a.accountId)); i++) await new Promise(r => setTimeout(r, 2000));
   }
   try {
@@ -138,5 +131,4 @@ export async function execute(p: Plan, approved: boolean): Promise<Execution> {
   return logAndAnchor({ inputs, account, decision: d, tx: res.hash, status: res.status, error: res.error }, out);
 }
 
-/** A dry-run skip is still worth remembering, locally. */
 export const logSkip = (p: Plan) => decisions().add({ inputs: { ...p.inputs, agent: p.price.found?.agent, tool: p.price.found?.tool, proposal: p.proposal }, account: p.account?.accountId, decision: p.decision, status: 'skipped' });

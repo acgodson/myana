@@ -1,6 +1,3 @@
-// Find an HBAR price through Myana itself: search, then call the leading live
-// MCP agents' price tools until one answers with a usable number. Responses are
-// untrusted text, so we only ever pull numbers out of them.
 import { callAgent } from '../call.ts';
 import type { Offer } from '../core/types.ts';
 import type { Paid } from '../pay/settle.ts';
@@ -20,7 +17,6 @@ export type PriceLookup = { found?: AgentPrice & { agent: string; providerId: st
 
 const num = (v: unknown) => (typeof v === 'number' ? v : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : NaN);
 
-/** First HBAR/USD price (and 24h change) in a tool response. Only numbers are read. */
 export function extractPrice(text: string): AgentPrice | undefined {
   let doc: unknown;
   try { doc = JSON.parse(text); } catch { return undefined; }
@@ -38,7 +34,6 @@ export function extractPrice(text: string): AgentPrice | undefined {
   return priceUsd === undefined ? undefined : { priceUsd, change24h };
 }
 
-// Tools we can call blind: they look price-related and need no arguments.
 function priceTools(o: Offer) {
   return (o.tools ?? []).filter(t => {
     const required = (t.inputSchema as { required?: unknown[] } | undefined)?.required ?? [];
@@ -57,7 +52,6 @@ function readPrice(result: Result) {
   return texts.map(extractPrice).find(Boolean);
 }
 
-/** Search, then call price tools through `call` (free, or paid through Myana) until one answers with a price. */
 export async function findPriceAgent(call: Caller = freeCall): Promise<PriceLookup> {
   const res = await search({ task: PRICE_TASK }, { sources: pickSources(), limit: 20, probe: 8 });
   const candidates = res.ranked.map(r => r.offer).filter(o => o.endpoints.mcp && o.live && priceTools(o).length);
