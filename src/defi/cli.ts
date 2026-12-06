@@ -96,4 +96,11 @@ export async function defi(rest: string[], v: Flags) {
   else { row('Swap', `FAILED (${r.status})${r.tx ? ' ' + txUrl(r.tx) : ''}${r.error ? ': ' + r.error : ''}`); process.exitCode = 1; }
   if (x.anchor) row('Audit', `decision ${r.id} anchored on HCS topic ${x.anchor.topicId} #${x.anchor.sequence} ${dim(x.anchor.txId ?? '')}`);
   else { row('Audit', `FAILED to anchor decision ${r.id} on HCS: ${x.auditError} (the swap result above stands; the record is in ${decisions().file})`); process.exitCode = 1; }
+  const did = r.status === 'success' ? `bought SAUCE with ${r.decision.amountHbar} HBAR` : r.status === 'skipped' ? 'skipped a buy' : `buy ${r.status}`;
+  const where = x.anchor ? ` · hedera topic ${x.anchor.topicId} #${x.anchor.sequence}` : '';
+  try {
+    const { publishStatus } = await import('../govern/status.ts');
+    const s = await publishStatus(`${did} · decision ${r.id}${where}`);
+    row('Status', s.skipped ? `not published: ${s.skipped}` : `${s.name} agent-status updated through governed account ${s.account} ${s.url}`);
+  } catch (e) { row('Status', `not published: ${(e as Error).message.split('\n')[0]}`); }
 }
