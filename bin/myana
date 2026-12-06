@@ -1,2 +1,2 @@
 #!/bin/sh
-exec node --disable-warning=ExperimentalWarning "$(dirname "$0")/../src/cli.ts" "$@"
+exec node --disable-warning=ExperimentalWarning --env-file-if-exists=.env "$(dirname "$0")/../src/cli.ts" "$@"

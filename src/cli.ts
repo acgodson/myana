@@ -25,6 +25,7 @@ const HELP = `myana — find the right agent, not just the cheapest
   myana inspect <n|id>             full detail for a result of the last search
   myana call <n|id> <tool> '<json args>'   invoke an MCP tool and write a receipt
   myana ledger                     receipts: the evidence Myana has gathered itself
+  myana anchor                     publish receipt hashes to Hedera so anyone can check them
   myana sources                    the registries Myana searches
   myana explain                    how the ranking works
 `;
@@ -133,6 +134,20 @@ async function main() {
     if (v.json) return console.log(JSON.stringify(rows, null, 2));
     if (!rows.length) return console.log('No receipts yet. Use: myana call <n> <tool> \'<json>\'');
     for (const r of rows) console.log(`${r.id}  ${r.at.slice(0, 19)}  ${r.outcome.padEnd(9)}  ${r.anchor ? `hcs ${r.anchor.topicId}#${r.anchor.sequence}` : 'local only'.padEnd(12)}  ${clip(r.providerId, 34).padEnd(34)}  ${r.action}`);
+    return;
+  }
+
+  if (cmd === 'anchor') {
+    const { anchor, topicUrl } = await import('./hedera/hcs.ts');
+    const book = ledger();
+    const pending = book.all().filter(r => !r.anchor && r.outcome === 'completed');
+    if (!pending.length) return console.log('Nothing to anchor.');
+    for (const r of pending) {
+      const a = await anchor(r);
+      book.setAnchor(r.id, a);
+      console.log(`${r.id}  anchored  topic ${a.topicId} #${a.sequence}  ${dim(a.txId ?? '')}`);
+    }
+    console.log(dim(topicUrl(book.all().find(r => r.anchor)!.anchor!.topicId)));
     return;
   }
 
