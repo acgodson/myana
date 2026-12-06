@@ -10,18 +10,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Young+Serif&display=swap" rel="stylesheet">
 <style>
-/* VOICE  serious infrastructure, told gently: one day in the life of a myna, dawn to night
-   IDEA   a day of sky. Mynas perch on wires, flock, roost together at dusk and sleep;
-          the page moves from dawn (find) through day (compare) to dusk (coordinate) and night (trust)
-   PICTURE hero: a large myna on a wire, head following you, its flock lifting off;
-          then five flight paths converging on one results panel; the dusk hand-off route
-   COLOUR only the note.md palette, plus white for cards: warm background #F8F7F2, charcoal #1C211F,
-          deep green #1F7757, soft mint #DAEEE2, light neutral #EDEDE5, muted grey #69706A, amber #C48939.
-          Dividers, shadows and glows are those colours at lower opacity. Amber is never text on light.
-   TYPE   Young Serif for display, Geist for text, Geist Mono only for real identifiers
-   LAYOUT laptop: copy left, myna right on a wire that crosses the screen; sections in full-width
-          sky bands; phone: copy, then the myna and wire, then the board, all one column */
-
 :root{color-scheme:light;
 --bg:#F8F7F2;--ink:#1C211F;--muted:#69706A;--card:#FFFFFF;--surface:#EDEDE5;--line:rgb(105 112 106/.24);
 --green:#1F7757;--green-ink:var(--green);--on-green:#F8F7F2;--mint:#DAEEE2;--amber:#C48939;
@@ -35,7 +23,6 @@
 --mono:"Geist Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:calc(var(--nav-h,64px) + 16px)}
-/* native smooth scrolling only as a no-JS fallback; with JS the page uses its own eased scroller */
 @media (prefers-reduced-motion:no-preference){html:not(.js){scroll-behavior:smooth}}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
@@ -62,7 +49,6 @@ a{color:inherit}
 .seg button[aria-pressed=true]{font-weight:600;background:var(--card);color:var(--ink);box-shadow:var(--sh1)}
 [hidden]{display:none!important}
 
-/* nav */
 nav{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;align-items:center;gap:32px;height:64px}
 .mark{font:600 26px/1 var(--sans);letter-spacing:-.045em;text-decoration:none}
@@ -74,14 +60,12 @@ nav ul a[aria-current="true"]{color:var(--ink);text-decoration:underline;text-de
 h1[tabindex="-1"]:focus:not(:focus-visible),h2[tabindex="-1"]:focus:not(:focus-visible){outline:none}
 nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
 
-/* verification states */
 .v{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
 .v::before{content:"";width:8px;height:8px;border-radius:50%;flex:none}
 .v.ok{color:var(--green-ink)}.v.ok::before{background:var(--green)}
 .v.dec{color:var(--muted)}.v.dec::before{border:1.5px solid var(--muted)}
 .v.none{color:var(--muted)}.v.none::before{border:1.5px dashed var(--muted)}
 
-/* hero */
 .hero{position:relative;overflow:hidden}
 .dawn{position:absolute;inset:0;pointer-events:none;background:
  radial-gradient(50% 45% at 88% 8%,var(--mint) 0,transparent 70%),
@@ -108,7 +92,6 @@ nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
 @keyframes blink{0%,100%{transform:scaleY(0)}1.5%,3%{transform:scaleY(1)}5%{transform:scaleY(0)}}
 .pb{transition:opacity .25s linear}
 
-/* board: five flight paths into one results panel */
 .board-wrap{position:relative;z-index:3;padding-bottom:clamp(56px,7vw,96px)}
 .board{position:relative;display:grid;grid-template-columns:minmax(0,230px) minmax(80px,1fr) minmax(0,580px);align-items:center;gap:0}
 #bpaths{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -135,7 +118,6 @@ nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
 .offer .fit.best{color:var(--green-ink);font-weight:600}
 .motion .panel:not(.in) .offer{opacity:0;transform:translateY(10px)}
 
-/* problem */
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(32px,6vw,96px);align-items:start}
 .split .lede{margin-top:20px}
 .probs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
@@ -148,7 +130,6 @@ nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
 .ill .t{fill:var(--muted);font:500 13px var(--sans)}.ill .tg{fill:var(--green-ink);font:600 13px var(--sans)}
 .ill .fl{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}
 
-/* how */
 .how{background:var(--card);border-block:1px solid var(--line)}
 .how h2{max-width:20ch;margin-bottom:56px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
@@ -159,7 +140,6 @@ nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
 .step h3{font:400 28px/1.1 var(--serif);margin-bottom:8px}
 .step p{color:var(--muted)}
 
-/* discovery preview */
 .head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:40px}
 .head .lede{margin-top:16px}
 .app{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh2);overflow:hidden}
@@ -196,7 +176,6 @@ nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
 .code pre{margin:0;font:13px/1.6 var(--mono);white-space:pre}
 .code .k{color:var(--green-ink)}
 
-/* compare: golden hour */
 .compare{border-top:1px solid var(--line)}
 .cmp{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
 .ctools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:72px}
@@ -243,7 +222,6 @@ nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
 .key li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}
 .key svg{width:28px;height:18px}
 
-/* coordinate: golden hour to dusk */
 .coord-head{background:var(--bg);border-top:1px solid var(--line);padding-top:clamp(40px,5vw,72px)}
 .coord-head .lede{margin-top:16px}
 .track{position:relative}
@@ -295,7 +273,6 @@ nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
 .night .v.dec::before,.night .v.none::before{border-color:var(--night-muted)}
 .coord-foot p{color:var(--night-muted);font-size:14px;margin-top:14px;max-width:80ch}
 
-/* trust: night */
 .trust{position:relative;background:var(--ink);color:var(--night-ink);overflow:hidden}
 .trust .lede{color:var(--night-muted);margin-top:16px}
 .tsky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -328,7 +305,6 @@ nav .btn{margin-left:auto;min-height:40px;padding:0 16px;font-size:15px}
 .ev .mono{grid-column:2;color:var(--night-muted);font-size:12px;overflow-wrap:anywhere}
 .trust .note{color:var(--night-muted)}
 
-/* close: first light */
 .close{background:var(--bg);padding-top:clamp(72px,9vw,128px)}
 .close .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:40px;align-items:end}
 .close p{color:var(--muted);margin-bottom:24px;max-width:44ch}
@@ -342,14 +318,12 @@ footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .pause[aria-pressed=true] i::before{width:0;height:0;border-left:9px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;background:none;border-radius:0}
 .pause[aria-pressed=true] i::after{display:none}
 
-/* tweaks */
 .tw-btn{position:fixed;right:16px;bottom:16px;z-index:50;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;padding:0 14px;font:500 14px var(--sans);box-shadow:var(--sh2);cursor:pointer}
 .tw{position:fixed;right:16px;bottom:68px;z-index:50;width:min(320px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh3);padding:16px;font-size:14px}
 .tw h4{margin:0 0 12px;font-size:15px}
 .tw label{display:flex;gap:8px;align-items:start;padding:6px 0;cursor:pointer}
 .tw input{accent-color:var(--green);margin-top:3px}
 
-/* scroll-driven sky, where supported */
 @keyframes skyIn{from{opacity:0}to{opacity:1}}
 @keyframes dawnOut{from{opacity:1}to{opacity:.2}}
 @keyframes drift{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
@@ -409,7 +383,6 @@ nav ul.open a[aria-current="true"]{text-underline-offset:7px}
  <defs>
   <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#69706A"/><stop offset="1" stop-color="#69706A"/></linearGradient>
   <radialGradient id="gHead" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#1C211F"/><stop offset="1" stop-color="#1C211F"/></radialGradient>
-  <!-- perched myna, feet at 0,0, facing left; colours come from custom properties so variants can restyle it -->
   <g id="birdSit">
    <path style="fill:var(--p,#1C211F);stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M96 -92 C130 -80 160 -56 182 -30 C186 -24 178 -18 172 -22 C146 -40 116 -56 84 -66 Z"/>
    <path style="fill:var(--f,#F8F7F2);stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M168 -32 C174 -30 180 -28 182 -30 C184 -24 178 -18 170 -22 Z"/>
@@ -424,7 +397,6 @@ nav ul.open a[aria-current="true"]{text-underline-offset:7px}
    <g style="stroke:var(--y,#C48939)" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-24 -38 L-28 -4"/><path d="M10 -36 L14 -4"/></g>
    <g style="stroke:var(--toe,var(--y,#C48939))" stroke-width="5" stroke-linecap="round" fill="none"><path d="M-44 -2 C-36 5 -20 5 -12 -2"/><path d="M-2 -2 C6 5 22 5 30 -2"/></g>
   </g>
-  <!-- the same myna in flight, wings raised -->
   <g id="birdFly">
    <path style="fill:var(--p,#1C211F);stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M96 -92 C130 -84 166 -70 190 -52 C192 -46 184 -42 178 -45 C150 -58 118 -64 84 -66 Z"/>
    <path style="fill:var(--b,url(#gBody));stroke:var(--st,none);stroke-width:var(--sw,0);stroke-dasharray:var(--da,none)" d="M-92 -160 C-110 -100 -72 -42 -8 -34 C46 -28 96 -56 116 -92 C128 -118 104 -160 60 -180 C20 -196 -50 -196 -92 -160 Z"/>
@@ -436,7 +408,6 @@ nav ul.open a[aria-current="true"]{text-underline-offset:7px}
    <circle cx="-88" cy="-209" r="6" style="fill:var(--h,#1C211F)"/>
    <g style="stroke:var(--y,#C48939)" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-14 -40 L-34 -14"/><path d="M14 -40 L0 -12"/></g>
   </g>
-  <!-- small perched silhouette, feet at 0,0, facing left -->
   <g id="tiny">
    <path style="fill:var(--tb,#1C211F);stroke:var(--ts,none);stroke-width:1.2;stroke-dasharray:var(--td,none)" d="M-14 -20 C-14 -27 -8 -30 -3 -29 C2 -28 4 -24 4 -21 C10 -22 16 -18 18 -12 L26 -4 C27 -2 25 -1 23 -2 L16 -6 C12 -2 4 0 -2 -1 C-8 -2 -12 -8 -11 -14 C-13 -16 -14 -18 -14 -20 Z"/>
    <path style="fill:var(--tbill,#C48939)" d="M-14 -23 L-21 -20.5 L-14 -18.5 Z"/>
@@ -444,7 +415,6 @@ nav ul.open a[aria-current="true"]{text-underline-offset:7px}
    <ellipse cx="9" cy="-12" rx="2.6" ry="1.4" style="fill:var(--tw,#F8F7F2)"/>
    <path d="M-4 -1 L-4 2 M2 -1 L2 2" style="stroke:var(--tbill,#C48939)" stroke-width="1.4"/>
   </g>
-  <!-- hero poses: head turned back, preening, wings slightly open -->
   <g id="tinyLook">
    <path style="fill:var(--tb,#1C211F)" d="M-11 -14 C-10 -19 -4 -22 4 -21 C10 -22 16 -18 18 -12 L26 -4 C27 -2 25 -1 23 -2 L16 -6 C12 -2 4 0 -2 -1 C-8 -2 -12 -8 -11 -14 Z"/>
    <ellipse cx="-4" cy="-23" rx="8" ry="6.4" style="fill:var(--tb,#1C211F)"/>
@@ -487,7 +457,6 @@ nav ul.open a[aria-current="true"]{text-underline-offset:7px}
   <div class="dawn" aria-hidden="true"></div>
   <div class="scene-wrap" id="heroScene">
     <svg id="scene" aria-hidden="true">
-      <!-- back toes sit behind the wire, front toes wrap over it; both groups share the bird's transform -->
       <g id="mynaBack" class="toes"><path d="M-27 -3 C-23 -2 -21 1 -22 4.5"/><path d="M15 -3 C19 -2 21 1 20 4.5"/></g>
       <path class="wire" id="wire" d=""/>
       <g id="perched"></g>
@@ -845,8 +814,8 @@ const still=()=>mq.matches||paused;
 const scrollTL=window.CSS&&CSS.supports("animation-timeline: view()");
 const VER={ok:"Identity verified",dec:"Provider-declared",none:"No evidence yet"};
 const loadT=performance.now();
-let glide=null;                        // the in-page scroll in progress, if any
-const held=new Map(),holdIO=(io,el)=>held.set(el,io);   // section animations waiting for the scroll to settle
+let glide=null;
+const held=new Map(),holdIO=(io,el)=>held.set(el,io);
 const flipSort=(box,cmp)=>{
   const els=[...box.children],first=new Map(els.map(e=>[e,e.getBoundingClientRect()]));
   els.sort(cmp).forEach(e=>box.appendChild(e));
@@ -855,7 +824,6 @@ const flipSort=(box,cmp)=>{
     if(dx||dy)e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:460,easing:"cubic-bezier(.2,.7,.2,1)"});});
 };
 
-/* ---------- shared offer data: one set of numbers for the whole page ---------- */
 const BUDGET=0.5;
 const OFFERS=[
  {n:"Agent A",agent:"Quickscore",p:"Provider Mesa",pr:"A2A",price:0.1,fit:2,ev:"none",av:"Available"},
@@ -866,45 +834,38 @@ const OFFERS=[
 const cheapest=OFFERS.reduce((a,b)=>a.price<b.price?a:b),best=OFFERS.reduce((a,b)=>a.score>b.score?a:b);
 const byKey=k=>(a,b)=>{const x=OFFERS[a.dataset.k],y=OFFERS[b.dataset.k];return k==="cheap"?x.price-y.price:y.score-x.score;};
 
-/* ---------- hero: myna on a wire, takeoff, flock ---------- */
 const hero=$("heroScene"),scene=$("scene"),cv=$("flock"),ctx=cv.getContext("2d"),head=$("head"),mynaG=$("myna"),wire=$("wire"),perchG=$("perched");
 const H={W:0,H:0,y0:0,stacked:false,mx:0,bx:0,by:0,s:1,dpr:1,ex:{l:0,t:0,r:0,b:0}};
 const mynaBack=$("mynaBack");
 let perched=[],tookOff=false;const lifted=new Set();
-/* the wire: one function draws it and places every foot on it.
-   Lowest point exactly under the myna (its weight pulls the wire into a soft V), rising to both page edges,
-   with small dips under the little birds, plus a damped spring offset z for the takeoff bounce. */
 const WR={yM:0,D:0,L1:1,L2:1,dd:0,dips:[],z:0,v:0,tilt:0,raf:0,last:0,kicks:0};
 const heroCopy=hero.querySelector(".hero-copy"),copyBox=hero.querySelector(".hero-copy>div");
 const softV=u=>{const e=.08;return (Math.sqrt(u*u+e*e)-e)/(Math.sqrt(1+e*e)-e);};
-const sagShape=x=>{const u=Math.min(1,x<H.mx?(H.mx-x)/WR.L1:(x-H.mx)/WR.L2);return .75*softV(u)+.25*u*u;};   // 0 under the myna, 1 at the edges
+const sagShape=x=>{const u=Math.min(1,x<H.mx?(H.mx-x)/WR.L1:(x-H.mx)/WR.L2);return .75*softV(u)+.25*u*u;};
 const wireY=x=>{const g=sagShape(x);let y=WR.yM-WR.D*g+WR.z*(1-g);
   for(const d of WR.dips)if(d.w>0){const k=(x-d.x)/d.r;y+=d.w*WR.dd*Math.exp(-k*k);}return y;};
 const wireAngle=x=>Math.atan2(wireY(x+2)-wireY(x-2),4)*180/Math.PI;
 const drawWire=()=>{const xs=[];for(let x=-24;x<=H.W+24;x+=6)xs.push(x);xs.push(H.mx);WR.dips.forEach(d=>xs.push(d.x));xs.sort((a,b)=>a-b);
   wire.setAttribute("d",xs.map((x,i)=>(i?"L":"M")+x.toFixed(1)+" "+wireY(x).toFixed(2)).join(""));};
 const placeBirds=()=>{
-  // the myna's two ankles are 21 units either side of its anchor; both rest on the wire, and the bird follows the slope between them
   const s=H.s,fx=H.mx-21*s,bx=H.mx+21*s,yf=wireY(fx),yb=wireY(bx),ay=(yf+yb)/2,ang=Math.atan2(yb-yf,bx-fx)*180/Math.PI+WR.tilt;
   const tr=`translate(${H.mx.toFixed(1)} ${ay.toFixed(2)}) rotate(${ang.toFixed(2)}) scale(${s}) translate(7 0)`;
   mynaG.setAttribute("transform",tr);mynaBack.setAttribute("transform",tr);H.bx=H.mx+7*s;H.by=ay;
   perched.forEach(p=>{p.y=wireY(p.x);p.g.setAttribute("transform",`translate(${p.x.toFixed(1)} ${p.y.toFixed(2)}) rotate(${wireAngle(p.x).toFixed(2)}) scale(${(p.sc*p.dir).toFixed(3)} ${p.sc.toFixed(3)})`);});};
 const springStep=t=>{WR.raf=0;const dt=WR.last?Math.min(.034,(t-WR.last)/1000):.016;WR.last=t;
-  const w0=28,zeta=.34;                       // ~0.22s period; settles in ~0.4s
+  const w0=28,zeta=.34;
   WR.v+=(-w0*w0*WR.z-2*zeta*w0*WR.v)*dt;WR.z+=WR.v*dt;
   let easing=false;WR.dips.forEach(d=>{if(d.w!==d.t){d.w+=(d.t-d.w)*Math.min(1,dt*16);if(Math.abs(d.t-d.w)<.01)d.w=d.t;else easing=true;}});
-  WR.tilt=clamp(WR.z*.3,-2.5,2.5);            // the myna shifts its weight with the wire
+  WR.tilt=clamp(WR.z*.3,-2.5,2.5);
   const moving=Math.abs(WR.z)>.04||Math.abs(WR.v)>.8||easing;
   if(!moving){WR.z=WR.v=WR.tilt=0;}
   drawWire();placeBirds();
   if(moving)WR.raf=requestAnimationFrame(springStep);else WR.last=0;};
 const releaseDip=i=>{const d=WR.dips[i];if(!d)return;d.t=0;
   if(still()){d.w=0;drawWire();placeBirds();return;}
-  WR.v-=WR.kicks++?2:(H.stacked?30:42);       // one small spring when the first bird lets go, tiny nudges after
+  WR.v-=WR.kicks++?2:(H.stacked?30:42);
   if(!WR.raf){WR.last=0;WR.raf=requestAnimationFrame(springStep);}};
 const restWire=()=>{cancelAnimationFrame(WR.raf);WR.raf=0;WR.last=0;WR.kicks=0;WR.z=WR.v=WR.tilt=0;WR.dips.forEach(d=>{d.w=d.t=1;});drawWire();placeBirds();};
-/* the perched flock: a few varied birds, mostly near the myna, one on its own further left.
-   u = place between the myna's beak (0) and the left side (1); dir 1 faces left, -1 faces right; k = size */
 const FLOCK={wide:[{u:0,v:"tinyWing",dir:-1,k:.92},{u:.05,v:"tiny",dir:1,k:1},{u:.2,v:"tinyPreen",dir:1,k:.86},{u:.27,v:"tinyLook",dir:-1,k:.95},{u:.88,v:"tiny",dir:-1,k:.88}],
   narrow:[{u:0,v:"tinyWing",dir:-1,k:.92},{u:.32,v:"tinyPreen",dir:1,k:.9},{u:1,v:"tinyLook",dir:-1,k:1}]};
 const layoutHero=()=>{
@@ -913,14 +874,13 @@ const layoutHero=()=>{
   H.s=H.stacked?clamp(H.W/640,.56,.82):1;
   H.mx=H.stacked?H.W*.64:Math.max(H.W*.76,H.W-330);
   WR.D=H.stacked?clamp(H.W*.07,24,56):clamp(H.W*.045,40,72);
-  WR.L1=H.mx+24;WR.L2=Math.max(40,H.W+24-H.mx);WR.dd=H.stacked?1:1.4;      // small birds barely dent the wire
-  // keep the wire, the perched birds and the myna clear of the headline, copy and buttons
+  WR.L1=H.mx+24;WR.L2=Math.max(40,H.W+24-H.mx);WR.dd=H.stacked?1:1.4;
   const hr=hero.getBoundingClientRect(),cb=copyBox.getBoundingClientRect(),cl=cb.left-hr.left,cr=cb.right-hr.left,bot=cb.bottom-hr.top;
   const gap=56,g=sagShape(Math.max(-24,cl-24));
   let yM=Math.max(H.H-(H.stacked?60:104),bot+gap+WR.D*g);
-  if(H.mx-175*H.s<cr+16)yM=Math.max(yM,bot+28+268*H.s);                 // myna sits under the copy column
+  if(H.mx-175*H.s<cr+16)yM=Math.max(yM,bot+28+268*H.s);
   if(yM+44>H.H){heroCopy.style.paddingBottom=(parseFloat(getComputedStyle(heroCopy).paddingBottom)+yM+44-H.H)+"px";H.H=hero.clientHeight;}
-  WR.yM=yM;H.y0=WR.yM-WR.D;                   // height of the wire at the page edges
+  WR.yM=yM;H.y0=WR.yM-WR.D;
   const base=(H.stacked?1:1.15)*.65,spec=H.W<600?FLOCK.narrow:FLOCK.wide,xR=H.mx-175*H.s,xL=H.W*.06+10;
   perched=[];perchG.innerHTML="";WR.dips=[];let prev=Infinity;
   spec.forEach((b,i)=>{const sc=base*b.k,minGap=48*sc;
@@ -971,7 +931,7 @@ const aimHead=()=>{
 let skipF=false;
 const tick=t=>{
   raf=0;if(!runOK())return;
-  if(glide&&(skipF=!skipF)){raf=requestAnimationFrame(tick);return;}   // half rate while the page glides
+  if(glide&&(skipF=!skipF)){raf=requestAnimationFrame(tick);return;}
   const dt=lastT?Math.min(60,t-lastT):16.7;lastT=t;
   step(dt/16.7);draw();aimHead();
   if(!glide)ft.push(dt);if(ft.length>=90){const avg=ft.reduce((a,b)=>a+b,0)/ft.length;ft=[];
@@ -994,7 +954,6 @@ document.addEventListener("pointerleave",()=>{ptr=null;});
 new IntersectionObserver(es=>{heroVis=es[0].isIntersecting;if(heroVis)startFlock();}).observe(hero);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)startFlock();});
 
-/* ---------- board: five flight paths converge on one results panel ---------- */
 const board=$("board"),bsvg=$("bpaths"),panel=$("panel"),offersBox=$("offers");
 offersBox.innerHTML=OFFERS.map((o,k)=>`<div class="offer" data-k="${k}"><div><h4>${esc(o.agent)}</h4><div class="meta">${esc(o.p)} <span>${esc(o.pr)}</span> <span class="v ${o.ev}">${VER[o.ev]}</span></div></div><div><div class="price">${o.price.toFixed(2)} HBAR</div><div class="fit${o===best?" best":""}">${o===best?"Best fit, ":o===cheapest?"Cheapest, ":""}score ${o.score}</div></div></div>`).join("");
 const setOfferIdx=()=>[...offersBox.children].forEach((e,i)=>e.style.setProperty("--i",i));
@@ -1031,7 +990,6 @@ const converge=()=>{
 };
 const bIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){if(glide){holdIO(bIO,board);return;}bIO.disconnect();setTimeout(converge,Math.max(0,2300-(performance.now()-loadT)));}},{threshold:.35});
 
-/* ---------- problem/how are static; discovery preview ---------- */
 const CATS=["All","Market data","Financial analysis","Risk assessment","Trading and execution","Yield and liquidity","Portfolio monitoring"];
 const AGENTS=[
  {n:"Pricefeed One",c:"Market data",p:"Provider North",d:"Spot and historical prices for major tokens.",caps:["Prices","OHLC"],pr:"A2A",net:"Hedera",price:"0.05 HBAR / call",v:"ok"},
@@ -1076,7 +1034,6 @@ const view=ag=>{$("peopleView").hidden=ag;$("agentView").hidden=!ag;$("forPeople
 $("forPeople").addEventListener("click",()=>view(false));
 $("forAgents").addEventListener("click",()=>view(true));
 
-/* ---------- compare: a bird lands on each card; its eye patch shows the evidence ---------- */
 const W=[{l:"Capability fit",w:35,c:"#1F7757"},{l:"Trust and evidence",w:25,c:"#DAEEE2"},{l:"Price within budget",w:20,c:"#C48939"},{l:"Availability",w:20,c:"#69706A"}];
 $("wbar").innerHTML=W.map(w=>`<span style="width:${w.w}%;background:${w.c}"></span>`).join("");
 $("wlist").innerHTML=W.map(w=>`<i style="background:${w.c}"></i><span>${w.l}</span><b>${w.w}%</b>`).join("");
@@ -1098,7 +1055,6 @@ $("sBest").addEventListener("click",()=>sortCards("best"));
 $("sCheap").addEventListener("click",()=>sortCards("cheap"));
 const cIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){if(glide){holdIO(cIO,cardsBox);return;}cIO.disconnect();[...cardsBox.children].forEach((c,i)=>setTimeout(()=>c.classList.add("landed"),still()?0:i*420));}},{threshold:.3});
 
-/* ---------- coordinate: golden hour to dusk, the task carried along one flight path ---------- */
 const track=$("track"),stage=$("stage"),rsvg=$("rsvg"),taskc=$("taskc"),stEls=[...stage.querySelectorAll(".station")],dusk=$("dusk");
 const C={W:0,H:0,vert:false,path:null,len:1,stL:[],scat:[],roost:[],rb:[],nodes:[],carrier:null,p:-1,eye:0};
 const crPath=pts=>{let d=`M${pts[0].x} ${pts[0].y}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
@@ -1120,9 +1076,6 @@ const layoutCoord=()=>{
     const a=(-165+rnd()*150)*Math.PI/180,rx=tw/2+18+rnd()*64,ry=th/2+22+rnd()*64;C.roost.push({x:clamp(tcx+Math.cos(a)*rx,12,W2-12),y:clamp(tcy+Math.sin(a)*ry,12,H2-12)});}
   drawCoord(d,pts,"");
 };
-/* narrow widths: the cards stack in normal flow; one straight flight path runs down the left gutter
-   with a node at each card. The carrier waits above the task card with the flock, in the free band at the top,
-   then follows the reader's eye line down the path. */
 const RAIL={x:34,y0:56};
 const layoutFlow=()=>{
   [taskc,...stEls].forEach(el=>{el.style.left=el.style.top=el.style.width="";});
@@ -1144,10 +1097,10 @@ const drawCoord=(d,pts,extra)=>{const W2=C.W,H2=C.H,r=C.vert?6:8;
   C.p=-1;renderCoord(coordP());
 };
 const coordP=()=>{if(still())return 1;const r=track.getBoundingClientRect();
-  if(C.vert)return clamp((innerHeight-r.top)/(r.height+innerHeight),0,1);   // how far the section has passed through the screen
+  if(C.vert)return clamp((innerHeight-r.top)/(r.height+innerHeight),0,1);
   const span=r.height-stage.offsetHeight;return span>0?clamp(-(r.top-64)/span,0,1):1;};
 const renderCoord=p=>{
-  const eye=C.vert&&!still()?Math.round(innerHeight*.5-stage.getBoundingClientRect().top):0;   // the reader's eye line, in stage pixels
+  const eye=C.vert&&!still()?Math.round(innerHeight*.5-stage.getBoundingClientRect().top):0;
   if(!C.path||(Math.abs(p-C.p)<.0005&&eye===C.eye))return;C.p=p;C.eye=eye;
   const g=ease(clamp(p/.3,0,1));
   C.rb.forEach((el,i)=>{const s=C.scat[i],r=C.roost[i],wob=(1-g)*Math.sin(i*1.7+p*40)*10,f=.9+.5*Math.sin(i+p*90)*(1-g*.7);
@@ -1163,7 +1116,6 @@ const renderCoord=p=>{
   if(!scrollTL&&!still())dusk.style.opacity=dk.toFixed(3);
 };
 
-/* ---------- trust: night sky, stars, moon ---------- */
 const trust=$("trust"),tsky=$("tsky"),moon=trust.querySelector(".moon"),dawnEl=document.querySelector(".dawn");
 const drawStars=()=>{const w=trust.clientWidth,h=trust.clientHeight;seed=5;tsky.setAttribute("viewBox",`0 0 ${w} ${h}`);
   let s="";const n=Math.round(w*h/9000);for(let i=0;i<n;i++){const x=rnd()*w,y=rnd()*h*.55,r=rnd()<.12?1.6:.5+rnd()*.7,o=(.35+rnd()*.6).toFixed(2);
@@ -1171,7 +1123,6 @@ const drawStars=()=>{const w=trust.clientWidth,h=trust.clientHeight;seed=5;tsky.
   tsky.innerHTML=s;};
 const tIO=new IntersectionObserver(es=>{if(es[0].isIntersecting){if(glide){holdIO(tIO,trust);return;}tIO.disconnect();trust.classList.add("on");}},{threshold:.15});
 
-/* ---------- scroll: coordinate progress, and sky fallback where CSS scroll timelines are missing ---------- */
 let sRaf=0;
 const onScroll=()=>{if(sRaf)return;sRaf=requestAnimationFrame(()=>{sRaf=0;
   renderCoord(coordP());
@@ -1181,7 +1132,6 @@ const onScroll=()=>{if(sRaf)return;sRaf=requestAnimationFrame(()=>{sRaf=0;
 });};
 addEventListener("scroll",onScroll,{passive:true});
 
-/* ---------- motion state ---------- */
 const applyMotion=()=>{
   const s=still();root.classList.toggle("still",s);root.classList.toggle("motion",!s);
   $("pauseBtn").setAttribute("aria-pressed",paused);$("pauseBtn").querySelector("span").textContent=paused?"Resume motion":"Pause motion";
@@ -1194,7 +1144,6 @@ const applyMotion=()=>{
 $("pauseBtn").addEventListener("click",()=>{paused=!paused;try{localStorage.setItem("myana-still",paused?"1":"0")}catch(e){}applyMotion();});
 mq.addEventListener("change",applyMotion);
 
-/* ---------- tweaks ---------- */
 const HERO={A:["The right agent makes all the difference.","Myana is Google Flights for AI agents. Discover, evaluate and coordinate agents across different providers: find the capabilities you need, compare your options and bring agents together to get more done."],
  B:["Google Flights for AI agents.","Myana helps people and AI agents discover other agents, compare them on more than price and coordinate services across providers."]};
 const setHero=k=>{$("h1").textContent=HERO[k][0];$("sub").textContent=HERO[k][1];};
@@ -1202,16 +1151,14 @@ $("heroA")?.addEventListener("change",()=>setHero("A"));
 $("heroB")?.addEventListener("change",()=>setHero("B"));
 $("twBtn")?.addEventListener("click",()=>{const t=$("tw");t.hidden=!t.hidden;$("twBtn").setAttribute("aria-expanded",!t.hidden);});
 
-/* ---------- in-page links: eased glide, exact landing under the sticky nav, stable highlight ---------- */
 const navEl=document.querySelector("nav"),navList=$("navList"),menuBtn=$("menuBtn");
 const NAV=[...navList.querySelectorAll('a[href^="#"]')],navSecs=NAV.map(a=>$(a.hash.slice(1))).filter(Boolean);
 let navH=64,navLock=null,navIO=null,unlockT=0,userMoved=false,wT=0;const inLine=new Set();
 const measureNav=()=>{navH=Math.round(navEl.getBoundingClientRect().height);root.style.setProperty("--nav-h",navH+"px");};
-const navGap=()=>navH+16;                                   // nav height plus breathing room
+const navGap=()=>navH+16;
 const yFor=el=>clamp(Math.round(el.getBoundingClientRect().top+scrollY-navGap()),0,document.documentElement.scrollHeight-innerHeight);
 const paintNav=id=>NAV.forEach(a=>{if(id&&a.hash==="#"+id)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});
 const ioNav=()=>{let cur=null;navSecs.forEach(s=>{if(inLine.has(s))cur=s.id;});return cur;};
-// the current section is the one crossing a thin line just under the nav
 const watchNav=()=>{if(navIO)navIO.disconnect();inLine.clear();
   const top=navGap()+8,bot=Math.max(0,innerHeight-top-2);
   navIO=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)inLine.add(e.target);else inLine.delete(e.target);});if(!navLock)paintNav(ioNav());},{rootMargin:`-${top}px 0px -${bot}px 0px`});
@@ -1229,7 +1176,7 @@ const endGlide=ok=>{const g=glide;if(!g)return;glide=null;cancelAnimationFrame(g
   STOP.forEach(t=>removeEventListener(t,cancelGlide,true));
   if(ok){const y=yFor(g.el);if(Math.abs(scrollY-y)>1)scrollTo({top:y,behavior:"instant"});arrive(g.el,g.id);}
   unlockNav(ok?160:0);
-  held.forEach((io,el)=>{io.unobserve(el);io.observe(el);});held.clear();};   // re-check held section animations now
+  held.forEach((io,el)=>{io.unobserve(el);io.observe(el);});held.clear();};
 const goTo=id=>{const el=$(id);if(!el)return;
   endGlide(false);lockNav(id);
   const y0=scrollY,d=Math.abs(yFor(el)-y0);
@@ -1238,7 +1185,7 @@ const goTo=id=>{const el=$(id);if(!el)return;
   glide={el,id,raf:0};
   STOP.forEach(t=>addEventListener(t,cancelGlide,{capture:true,passive:true}));
   const fr=t=>{if(!glide||glide.el!==el)return;const p=clamp((t-t0)/dur,0,1);
-    scrollTo({top:Math.round(y0+(yFor(el)-y0)*ease(p)),behavior:"instant"});   // target re-read every frame
+    scrollTo({top:Math.round(y0+(yFor(el)-y0)*ease(p)),behavior:"instant"});
     if(p<1)glide.raf=requestAnimationFrame(fr);else endGlide(true);};
   glide.raf=requestAnimationFrame(fr);};
 const menuOpen=()=>navList.classList.contains("open");
@@ -1251,13 +1198,11 @@ document.addEventListener("click",e=>{
   if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const id=decodeURIComponent(a.hash.slice(1));if(!id||!$(id))return;
   e.preventDefault();
-  if(menuOpen()){setMenu(false);requestAnimationFrame(()=>goTo(id));}else goTo(id);});   // menu closes first
+  if(menuOpen()){setMenu(false);requestAnimationFrame(()=>goTo(id));}else goTo(id);});
 STOP.forEach(t=>addEventListener(t,()=>{userMoved=true;},{passive:true,once:true}));
-// a link opened with a #hash lands correctly once fonts have settled, unless the reader has already moved
 const hashAlign=()=>{if(userMoved||glide||!location.hash)return;const el=$(decodeURIComponent(location.hash.slice(1)));if(el)scrollTo({top:yFor(el),behavior:"instant"});};
 addEventListener("resize",()=>{clearTimeout(wT);wT=setTimeout(()=>{measureNav();watchNav();},120);});
 
-/* ---------- boot ---------- */
 const layoutAll=()=>{layoutHero();layoutBoard();layoutCoord();drawStars();if(bState==="done"||still())finishBoard();};
 layoutAll();measureNav();watchNav();
 let rT=0;const ro=new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(()=>{layoutAll();measureNav();watchNav();onScroll();},120);});ro.observe(document.body);
