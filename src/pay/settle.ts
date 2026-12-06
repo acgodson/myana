@@ -32,7 +32,8 @@ export async function settle(quoteId: string, tx: string, call: { offer: Offer; 
   if (Date.now() > Date.parse(q.expiresAt)) throw new Error(`quote ${quoteId} expired at ${q.expiresAt}; ask for a new one`);
   const key = tx.toLowerCase();
   const book = money();
-  if (used.has(quoteId) || settling.has(key) || used.has(key) || book.usedTx(key)) throw new Error(`payment ${tx} or quote ${quoteId} was already used`);
+  if (used.has(quoteId)) throw new Error(`quote ${quoteId} was already settled`);
+  if (settling.has(key) || used.has(key) || book.usedTx(key)) throw new Error(`payment ${tx} was already used for another call; pay again for a new quote`);
   settling.add(key);
   try {
     const paid = await verifyPayment(q, tx);
