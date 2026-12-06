@@ -1,4 +1,3 @@
-// MCP over streamable HTTP (JSON responses only), an A2A-style agent card, and the web console.
 import { createServer } from 'node:http';
 import { serveFile } from '../web/files.ts';
 import { handleApi, token } from './api.ts';

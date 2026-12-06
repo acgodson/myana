@@ -1,4 +1,3 @@
-// In-memory limits for public mode: requests per visitor or overall in a time window, and how many run at once.
 import { HttpError, publicUrl } from './guard.ts';
 
 type Rule = { what: string; max: number; windowMs: number; perVisitor: boolean; atOnce?: number };

@@ -1,4 +1,3 @@
-// MCP over stdio: one JSON-RPC message per line in, one per line out. Logs go to stderr.
 import { createInterface } from 'node:readline';
 import { handle, parseError } from './rpc.ts';
 

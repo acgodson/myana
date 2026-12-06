@@ -1,4 +1,3 @@
-// The three tools Myana offers to other agents.
 import { defaultEmbedder } from '../core/model.ts';
 import { parseBudget, parseRequest } from '../core/request.ts';
 import type { Protocol, Scored } from '../core/types.ts';

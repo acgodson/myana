@@ -1,4 +1,3 @@
-// Public mode: the public base URL, who is asking, request bodies, and the operator password.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { take } from './limits.ts';

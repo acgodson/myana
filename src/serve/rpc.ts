@@ -1,4 +1,3 @@
-// JSON-RPC 2.0 for the MCP methods Myana answers.
 import { TOOLS, runTool } from './tools.ts';
 
 export const PROTOCOL = '2025-06-18';

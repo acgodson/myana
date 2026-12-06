@@ -1,4 +1,3 @@
-// JSON and event-stream API behind the web console. Keys stay in this process; POSTs need the page's token.
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { HttpError, checkOperator, operatorRequired, publicUrl, readText, visitor } from './guard.ts';
