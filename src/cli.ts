@@ -39,6 +39,12 @@ const HELP = `myana — find the right agent, not just the cheapest
       --approve                    approve a trade above the auto-approve limit
       --json                       machine-readable output
   myana defi history               every DCA decision, executed or skipped
+  myana ens [plan]                 Myana's agent fleet on ENS (Sepolia): name, price, balances, records, gas (read-only)
+      --label myana-agents         parent label, the name is <label>.eth
+  myana ens setup --execute        register the name, deploy resolvers, create subnames, write records (resumable)
+  myana ens delegate --execute     let a throwaway key set only agent-status on dca.<label>.eth, and show a refused write
+      --address 0x…                grant an existing address instead (grant only, no demonstration)
+  myana ens show [name]            the live records of the fleet, or of one name
 `;
 
 const home = process.env.MYANA_HOME ?? path.join(process.cwd(), '.myana');
@@ -79,6 +85,7 @@ async function main() {
       limit: { type: 'string', default: '20' }, probe: { type: 'string', default: '8' }, top: { type: 'string', default: '5' },
       max: { type: 'string' }, live: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
       base: { type: 'string' }, daily: { type: 'string' }, 'auto-limit': { type: 'string' }, execute: { type: 'boolean' }, approve: { type: 'boolean' },
+      label: { type: 'string' }, address: { type: 'string' },
     },
   });
   if (!cmd || v.help || cmd === 'help') return console.log(HELP);
@@ -200,6 +207,10 @@ async function main() {
   if (cmd === 'defi') {
     const { defi } = await import('./defi/cli.ts');
     return defi(rest, v);
+  }
+  if (cmd === 'ens') {
+    const { ens } = await import('./ens/cli.ts');
+    return ens(rest, v);
   }
   throw new Error(`unknown command "${cmd}". Try: myana help`);
 }
