@@ -44,4 +44,16 @@ export async function anchor(r: Receipt): Promise<NonNullable<Receipt['anchor']>
   } finally { c.close(); }
 }
 
-export const topicUrl = (topic: string, net = network()) => `https://hashscan.io/${net}/topic/${topic}`;
+/** Anchor a DeFi decision record on the same topic: its hash and the outcome, nothing private. */
+export async function anchorDecision(d: { id: string; hash: string; at: string; tx?: string; decision: { action: string; amountHbar: number } }): Promise<NonNullable<Receipt['anchor']>> {
+  const topic = await topicId();
+  const { c, sdk } = await client();
+  try {
+    const message = JSON.stringify({ v: 1, type: 'decision', id: d.id, hash: d.hash, action: d.decision.action, amountHbar: d.decision.amountHbar, pair: 'HBAR/SAUCE', tx: d.tx ?? null, at: d.at });
+    const tx = await new sdk.TopicMessageSubmitTransaction().setTopicId(topic).setMessage(message).execute(c);
+    const rec = await tx.getReceipt(c);
+    return { network: network(), topicId: topic, sequence: Number(rec.topicSequenceNumber), txId: tx.transactionId.toString() };
+  } finally { c.close(); }
+}
+
+export const topicUrl =(topic: string, net = network()) => `https://hashscan.io/${net}/topic/${topic}`;
