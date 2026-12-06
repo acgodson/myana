@@ -32,8 +32,15 @@ export function saveState(s: EnsState) {
   writeFileSync(stateFile(), JSON.stringify(s, null, 2) + '\n');
 }
 
-/** The throwaway testnet delegate key: created once, file mode 600, never printed. */
+export const hasDelegateKey = () => Boolean(process.env.AGENT_PRIVATE_KEY) || existsSync(delegateFile());
+
+/** The throwaway testnet delegate key: AGENT_PRIVATE_KEY if set, else created once in a file of mode 600; never printed. */
 export function delegateKey(): { key: Hex; address: string; created: boolean } {
+  const env = process.env.AGENT_PRIVATE_KEY;
+  if (env) {
+    if (!/^0x[0-9a-fA-F]{64}$/.test(env)) throw new Error('AGENT_PRIVATE_KEY must be 0x followed by 64 hex characters');
+    return { key: env as Hex, address: privateKeyToAccount(env as Hex).address, created: false };
+  }
   const f = delegateFile();
   if (existsSync(f)) {
     const { privateKey } = JSON.parse(readFileSync(f, 'utf8'));

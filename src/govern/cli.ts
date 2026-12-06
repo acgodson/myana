@@ -1,12 +1,11 @@
 // `myana govern`: a Bloxchain governed account the DCA agent acts through. A dry run unless --execute.
 import sdkPkg from '@bloxchain/sdk/package.json' with { type: 'json' };
 import contractsPkg from '@bloxchain/contracts/package.json' with { type: 'json' };
-import { existsSync } from 'node:fs';
 import { formatEther, type Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { ownerAccount, txUrl } from '../ens/chain.ts';
 import { rpcUrl } from '../ens/resolve.ts';
-import { delegateFile, delegateKey } from '../ens/state.ts';
+import { delegateFile, delegateKey, hasDelegateKey } from '../ens/state.ts';
 import { AGENT_ROLE, CATALOG, GUARD_DEFS, MINT, MINT_GAS, RBAC_DEFS, RELAY_ROLE, SET_TEXT, guard, roleHash } from './chain.ts';
 import { SEND as DEMO_SEND, VALUES, demo, record } from './demo.ts';
 import { AGENT_FUNDS, FORK_GAS, KEY, REAL_FACTOR, REAL_MINT_GAS, observe, setup, type Observed } from './setup.ts';
@@ -26,7 +25,7 @@ const gas = (g: bigint) => g.toLocaleString('en-US');
 
 /** The agent key's address, without creating the key file in a read-only command. */
 function agentAddress(): Address | undefined {
-  return existsSync(delegateFile()) ? privateKeyToAccount(delegateKey().key).address : undefined;
+  return hasDelegateKey() ? privateKeyToAccount(delegateKey().key).address : undefined;
 }
 
 function printPlan(o: Observed, agentKnown: boolean) {

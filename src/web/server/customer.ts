@@ -1,11 +1,10 @@
 // The reference customer, dca.myana-agents.eth: its ENS records, Hedera account and governed account, each read live and failing soft.
-import { existsSync } from 'node:fs';
 import { privateKeyToAccount } from 'viem/accounts';
 import { DEFAULT_LIMITS } from '../../defi/decide.ts';
 import { ownerAccount, txUrl as etherscanTx } from '../../ens/chain.ts';
 import { loadFleet } from '../../ens/fleet.ts';
 import { resolveFresh } from '../../ens/resolve.ts';
-import { delegateFile, delegateKey } from '../../ens/state.ts';
+import { delegateKey, hasDelegateKey } from '../../ens/state.ts';
 import { AGENT_ROLE, RELAY_ROLE, SET_TEXT, SET_TEXT_SIG, guard } from '../../govern/chain.ts';
 import { observe } from '../../govern/setup.ts';
 import { agentAccount } from '../../pay/agent.ts';
@@ -23,7 +22,7 @@ function names() {
   return { name: `${dca.label}.${f.label}.eth` };
 }
 
-const agentAddress = () => (existsSync(delegateFile()) ? privateKeyToAccount(delegateKey().key).address : undefined);
+const agentAddress = () => (hasDelegateKey() ? privateKeyToAccount(delegateKey().key).address : undefined);
 
 async function ens() {
   const { name } = names();
