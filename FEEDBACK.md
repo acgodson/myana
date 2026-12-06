@@ -115,6 +115,18 @@ into while doing that. We worked from the package sources and typings in
    before signing. Not a bug, but worth a line in the meta-transaction docs for
    anyone sending several intents in a row.
 
+- **The mint's pre-flight failed on public Sepolia nodes.** `cloneBloxDeterministic`
+  simulates with the catalogue's 100M gas, and the public node we used
+  (publicnode) caps `eth_call` below that, so the SDK threw `OperationFailed()`
+  before sending. Another public node (1rpc) passed the simulation once and then
+  timed out or returned no data. The getting-started page does explain this
+  ("the RPC is part of the path"), but `OperationFailed` is not mentioned there
+  or in troubleshooting, so the error did not lead us to it. We sent the mint
+  directly with the same calldata and gas limit; it used 76,522,827 gas and
+  succeeded. Suggestions: catch this case in the SDK and say "your RPC capped
+  the simulation gas", and name one or two public Sepolia RPCs known to
+  simulate at 100M.
+
 ## Small things
 
 - `readInnerOutcomes` returns terminal statuses only, so a fresh time-lock
