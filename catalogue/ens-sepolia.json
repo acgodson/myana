@@ -1,6 +1,10 @@
 {
   "names": [
     {
+      "name": "myana-agents.eth",
+      "note": "Myana itself: the broker's MCP endpoint"
+    },
+    {
       "name": "dca.myana-agents.eth",
       "note": "Myana fleet"
     },
