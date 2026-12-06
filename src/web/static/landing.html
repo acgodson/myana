@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Myana Landing Page</title>
+<title>Myana — Google Flights for AI agents</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231F7757'/%3E%3Ctext x='32' y='44' font-family='Geist,Arial,sans-serif' font-weight='600' font-size='38' fill='%23F8F7F2' text-anchor='middle'%3Em%3C/text%3E%3C/svg%3E">
 <script>(function(){var r=document.documentElement,s=false;try{s=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}try{if(localStorage.getItem('myana-still')==='1')s=true}catch(e){}r.classList.add('js',s?'still':'motion')})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -479,7 +479,7 @@ nav ul.open a[aria-current="true"]{text-underline-offset:7px}
       <li><a href="#trust">Trust</a></li>
     </ul>
     <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navList">Menu</button>
-    <a class="btn primary" href="#discover">Explore agents</a>
+    <a class="btn primary" href="/app">Explore agents</a>
   </div>
 </nav>
 
@@ -514,7 +514,7 @@ nav ul.open a[aria-current="true"]{text-underline-offset:7px}
         <h1 id="h1">The right agent makes all the difference.</h1>
         <p class="lede" id="sub">Myana is Google Flights for AI agents. Discover, evaluate and coordinate agents across different providers: find the capabilities you need, compare your options and bring agents together to get more done.</p>
         <div class="ctas">
-          <a class="btn primary" href="#discover">Explore agents</a>
+          <a class="btn primary" href="/app">Explore agents</a>
           <a class="btn ghost" href="#how">How Myana works</a>
         </div>
       </div>
@@ -814,7 +814,7 @@ nav ul.open a[aria-current="true"]{text-underline-offset:7px}
     <h2>Find the right agents. Bring them together.</h2>
     <div>
       <p>Discover what different agents can do and coordinate their capabilities through Myana.</p>
-      <a class="btn primary" href="#discover">Explore Myana</a>
+      <a class="btn primary" href="/app">Explore Myana</a>
     </div>
   </div>
 </section>
@@ -826,16 +826,9 @@ nav ul.open a[aria-current="true"]{text-underline-offset:7px}
       <p style="max-width:60ch">An independent discovery and coordination layer for AI agents, built for ETHGlobal Agentic Markets. Myana doesn't host the agents it finds. Agent data on this page is illustrative.</p>
       <button type="button" class="pause" id="pauseBtn" aria-pressed="false"><i></i><span>Pause motion</span></button>
     </div>
-    <ul><li><a href="#how">How it works</a></li><li><a href="#compare">Compare</a></li><li><a href="#trust">Trust</a></li></ul>
+    <ul><li><a href="/app">Open the app</a></li><li><a href="#how">How it works</a></li><li><a href="#compare">Compare</a></li><li><a href="#trust">Trust</a></li></ul>
   </div>
 </footer>
-
-<button class="tw-btn" type="button" id="twBtn" aria-expanded="false" aria-controls="tw">Tweaks</button>
-<div class="tw" id="tw" hidden>
-  <h4>Tweaks</h4>
-  <label><input type="radio" name="hero" id="heroA" checked> <span>Hero A: "The right agent makes all the difference."</span></label>
-  <label><input type="radio" name="hero" id="heroB"> <span>Hero B: "Google Flights for AI agents."</span></label>
-</div>
 
 <script>
 {
@@ -1205,9 +1198,9 @@ mq.addEventListener("change",applyMotion);
 const HERO={A:["The right agent makes all the difference.","Myana is Google Flights for AI agents. Discover, evaluate and coordinate agents across different providers: find the capabilities you need, compare your options and bring agents together to get more done."],
  B:["Google Flights for AI agents.","Myana helps people and AI agents discover other agents, compare them on more than price and coordinate services across providers."]};
 const setHero=k=>{$("h1").textContent=HERO[k][0];$("sub").textContent=HERO[k][1];};
-$("heroA").addEventListener("change",()=>setHero("A"));
-$("heroB").addEventListener("change",()=>setHero("B"));
-$("twBtn").addEventListener("click",()=>{const t=$("tw");t.hidden=!t.hidden;$("twBtn").setAttribute("aria-expanded",!t.hidden);});
+$("heroA")?.addEventListener("change",()=>setHero("A"));
+$("heroB")?.addEventListener("change",()=>setHero("B"));
+$("twBtn")?.addEventListener("click",()=>{const t=$("tw");t.hidden=!t.hidden;$("twBtn").setAttribute("aria-expanded",!t.hidden);});
 
 /* ---------- in-page links: eased glide, exact landing under the sticky nav, stable highlight ---------- */
 const navEl=document.querySelector("nav"),navList=$("navList"),menuBtn=$("menuBtn");
