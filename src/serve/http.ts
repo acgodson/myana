@@ -1,10 +1,13 @@
-// MCP over streamable HTTP (JSON responses only), plus an A2A-style agent card.
+// MCP over streamable HTTP (JSON responses only), an A2A-style agent card, and the web console.
 import { createServer } from 'node:http';
+import { serveFile } from '../web/files.ts';
+import { handleApi, token } from './api.ts';
 import { DESCRIPTION, handle, parseError } from './rpc.ts';
 import { TOOLS } from './tools.ts';
 
 export function serveHttp(port: number, host = '127.0.0.1') {
   const base = `http://${host}:${port}`;
+  const hosts = new Set([`${host}:${port}`, `127.0.0.1:${port}`, `localhost:${port}`]);
   const card = {
     name: 'Myana',
     description: DESCRIPTION,
@@ -20,15 +23,20 @@ export function serveHttp(port: number, host = '127.0.0.1') {
     };
     const url = (req.url ?? '/').split('?')[0];
     if (req.method === 'GET' && url === '/.well-known/agent-card.json') return send(200, card);
-    if (url !== '/mcp') return send(404, { error: 'not found' });
-    if (req.method !== 'POST') return send(405, { error: 'use POST' });
-    let text = '';
-    for await (const chunk of req) text += chunk;
-    let msg;
-    try { msg = JSON.parse(text); } catch { return send(400, parseError()); }
-    const reply = await handle(msg);
-    if (!reply) return send(202);
-    send(200, reply);
+    if (url === '/mcp') {
+      if (req.method !== 'POST') return send(405, { error: 'use POST' });
+      let text = '';
+      for await (const chunk of req) text += chunk;
+      let msg;
+      try { msg = JSON.parse(text); } catch { return send(400, parseError()); }
+      const reply = await handle(msg);
+      if (!reply) return send(202);
+      return send(200, reply);
+    }
+    if (!hosts.has(req.headers.host ?? '')) return send(421, { error: 'unknown host' });
+    if (url.startsWith('/api/')) return handleApi(req, res, url, base);
+    if (req.method === 'GET' && serveFile(url, res, token)) return;
+    send(404, { error: 'not found' });
   });
-  server.listen(port, host, () => console.error(`myana: MCP server on ${base}/mcp, card at ${base}/.well-known/agent-card.json`));
+  server.listen(port, host, () => console.error(`myana: console on ${base}/, MCP server on ${base}/mcp, card at ${base}/.well-known/agent-card.json`));
 }
