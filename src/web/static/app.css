@@ -296,3 +296,35 @@ td.r,th.r{text-align:right}
   .live{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.hero{justify-content:center;text-align:center;margin:28px 0 30px}
+.hero .h-page{font-size:clamp(40px,4.4vw,60px)}
+.hero p{margin-left:auto;margin-right:auto}
+.search-card{padding:14px;border-radius:999px;border:0;box-shadow:0 18px 50px -18px rgba(28,33,31,.28),var(--sh2);max-width:1040px;margin:0 auto}
+.search-line{grid-template-columns:minmax(0,1fr) 200px auto;gap:0;align-items:center}
+.search-line input[type=text]{border:0;background:transparent;box-shadow:none;min-height:56px;padding:0 22px}
+.search-line .field+.field input{border-left:1px solid var(--line);border-radius:0}
+.search-line .btn{border-radius:999px;padding:0 34px;min-height:56px}
+.search-card .sources,.search-card .examples{display:none}
+.search-card+.below{max-width:1040px;margin:18px auto 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.split{grid-template-columns:minmax(0,1fr) 250px;gap:28px}
+.legend{padding:18px;border-radius:16px}
+.legend h3{font-size:19px;margin:4px 0 12px}
+.legend-grades{margin:0;gap:9px}
+.legend-grades li{grid-template-columns:86px 1fr;gap:8px}
+.legend-grades .m{grid-column:auto;font-size:12.5px}
+.legend-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px!important}
+.result{padding:22px 24px;border-radius:20px;transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.result:hover{transform:translateY(-2px)}
+.r-top{grid-template-columns:52px minmax(0,1fr) 220px;gap:18px}
+.r-rank{width:52px;height:52px;border-radius:16px;background:var(--mint);color:var(--green-ink,#1F7757);display:grid;place-items:center;font:600 22px/1 var(--sans)}
+.best .r-rank{background:var(--green);color:#fff}
+.score-total b{font:400 40px/1 var(--serif)}
+.r-lines{margin:16px 0 0 70px;padding-top:14px}
+.r-line .sym{color:var(--green)}
+.r-actions{margin:16px 0 0 70px}
+.r-actions .price{font-weight:600}
+.r-actions .btn.primary,.r-actions .btn.ghost{border-radius:999px;padding:0 22px}
+.below .sources{margin:0;justify-content:center}
+.below .src{border-radius:999px;min-height:32px;font-size:13px;padding:0 12px;background:transparent}
+.below .src .cnt{display:none}

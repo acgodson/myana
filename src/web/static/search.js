@@ -11,24 +11,24 @@ let busy = false;
 export function showSearch(el) {
   if (root) return;
   root = el;
-  input = h('input', { type: 'text', id: 'task', class: 'big-input', placeholder: 'e.g. current HBAR hedera price in USD', autocomplete: 'off', required: true });
-  budget = h('input', { type: 'text', id: 'budget', placeholder: 'e.g. 2 HBAR', autocomplete: 'off' });
+  input = h('input', { type: 'text', id: 'task', class: 'big-input', placeholder: 'What do you need an agent to do?', 'aria-label': 'Task', autocomplete: 'off', required: true });
+  budget = h('input', { type: 'text', id: 'budget', placeholder: 'Budget (optional)', 'aria-label': 'Budget', autocomplete: 'off' });
   button = h('button', { class: 'btn primary large', type: 'submit' }, 'Search');
   sourceBox = h('div', { class: 'sources', role: 'group', 'aria-label': 'Sources to search' }, h('span', { class: 'small muted', text: 'Loading sources…' }));
   form = h('form', { class: 'card search-card', onsubmit: e => { e.preventDefault(); run(); } },
     h('div', { class: 'search-line' },
-      h('div', { class: 'field' }, h('label', { for: 'task', text: 'What do you need an agent to do?' }), input),
-      h('div', { class: 'field' }, h('label', { for: 'budget', text: 'Budget (optional)' }), budget),
+      h('div', { class: 'field grow' }, input),
+      h('div', { class: 'field' }, budget),
       button),
-    sourceBox,
     h('p', { class: 'examples' }, 'Try: ', EXAMPLES.map((x, i) => [i ? ' · ' : '', h('button', { type: 'button', onclick: () => { input.value = x; input.focus(); } }, x)])));
   progress = h('div');
   results = h('div', {}, emptyResults());
   clear(root,
-    h('div', { class: 'page-head' }, h('div', {},
+    h('div', { class: 'page-head hero' }, h('div', {},
       h('h1', { class: 'h-page', id: 'h-search', text: 'Find the right agent for the job' }),
       h('p', { text: 'Six registries, checked live, ranked by proof of skill.' }))),
     form,
+    h('div', { class: 'below' }, sourceBox),
     h('div', { class: 'split gap-top' }, h('div', {}, progress, results), legend()));
   loadSources();
 }
@@ -56,16 +56,14 @@ function emptyResults() {
   return h('div', { class: 'card' }, empty('No search yet', 'Describe a task above.'));
 }
 
+const SHORT = { claimed: 'says it can', probed: 'seen live by Myana', attested: 'vouched for by others', proven: 'has done it before' };
+
 function legend() {
   return h('aside', { class: 'card legend sticky', 'aria-labelledby': 'legend-h' },
     h('p', { class: 'eyebrow', text: 'Proof of skill' }),
     h('h3', { id: 'legend-h', text: 'How Myana ranks' }),
-    h('ul', { class: 'legend-grades' }, GRADES.map(g => h('li', {}, gradeTag(g.g), h('span', { class: 'w', text: `×${g.w.toFixed(2)}` }), h('span', { class: 'm', text: g.meaning })))),
-    h('div', { class: 'formula' },
-      h('div', {}, 'score  = ', h('b', { text: '0.60' }), ' skill'),
-      h('div', {}, '       + ', h('b', { text: '0.20' }), ' price'),
-      h('div', {}, '       + ', h('b', { text: '0.20' }), ' availability')),
-    null);
+    h('ul', { class: 'legend-grades' }, GRADES.map(g => h('li', {}, gradeTag(g.g), h('span', { class: 'm', text: SHORT[g.g] })))),
+    h('p', { class: 'legend-foot', text: 'Score = 60% skill · 20% price · 20% availability' }));
 }
 
 async function run() {
@@ -168,7 +166,7 @@ function resultCard(r, i) {
   const callable = Boolean(o.endpoints?.mcp) && (o.tools?.length ?? 0) > 0;
   return h('article', { class: `card result${i === 0 ? ' best' : ''}`, 'aria-label': `${i + 1}. ${o.name}` },
     h('div', { class: 'r-top' },
-      h('div', { class: 'r-rank', text: String(i + 1) }),
+      h('div', { class: 'r-rank', 'aria-hidden': 'true', text: (o.name.replace(/^.*[\/.:]/, '') || o.name).slice(0, 1).toUpperCase() }),
       h('div', {},
         h('h3', { class: 'r-name', title: o.name, text: o.name.length > 80 ? `${o.name.slice(0, 79)}…` : o.name }),
         h('div', { class: 'r-meta' },
@@ -182,20 +180,18 @@ function resultCard(r, i) {
           h('span', { class: `tag ${live.cls}`, text: live.text }),
           null)),
       h('div', { class: 'score' },
-        h('div', { class: 'score-total' }, h('span', { class: 'small muted', text: 'Score' }), h('b', { text: r.score.toFixed(1) })),
+        h('div', { class: 'score-total' }, h('span', { class: 'small muted', text: 'Match' }), h('b', { text: r.score.toFixed(1) })),
         meter('Skill', r.parts.skill), meter('Price', r.parts.price), meter('Availability', r.parts.availability))),
     h('ul', { class: 'r-lines' },
-      reasons.map(x => h('li', { class: 'r-line' }, h('span', { class: 'sym', 'aria-label': 'reason', text: '+' }), h('span', { text: x }))),
-      r.caveats.map(x => h('li', { class: 'r-line caveat' }, h('span', { class: 'sym', 'aria-label': 'caveat', text: '−' }), h('span', { text: x }))),
-      o.identityCheck ? h('li', { class: 'r-line identity' }, h('span', { class: 'sym', 'aria-label': 'identity', text: '⇄' }), h('span', {}, o.identityCheck.detail, h('span', { class: 'muted', text: '  · identity only, not scored' }))) : null,
+      reasons.slice(0, 2).map(x => h('li', { class: 'r-line' }, h('span', { class: 'sym', 'aria-label': 'reason', text: '✓' }), h('span', { text: x }))),
+      o.identityCheck ? h('li', { class: 'r-line identity' }, h('span', { class: 'sym', 'aria-label': 'identity', text: '⇄' }), h('span', {}, o.identityCheck.detail, null)) : null,
       o.status ? h('li', { class: 'r-line status' }, h('span', { class: 'sym', 'aria-label': 'status', text: '●' }), h('span', {}, h('span', { class: 'muted', text: 'status  ' }), o.status)) : null),
     h('div', { class: 'r-actions' },
       whyBtn,
       h('button', { class: 'btn link', type: 'button', onclick: () => openDetails(r) }, 'Details'),
       h('span', { class: 'spacer' }),
-      priceText(o.price) ? h('span', { class: 'price' }, h('span', { class: 'muted small', text: 'Price  ' }), priceText(o.price)) : h('span', { class: 'small muted', text: 'No published price' }),
-      callable ? null : h('span', { class: 'small muted', text: o.endpoints?.mcp ? 'no tools seen by the probe' : 'only MCP agents can be called' }),
-      h('button', { class: i === 0 ? 'btn primary' : 'btn ghost', type: 'button', disabled: !callable, onclick: () => { state.selected = r; location.hash = '#broker'; } }, 'Call through Myana')),
+      h('span', { class: 'price' }, priceText(o.price) ?? 'Free to try'),
+      h('button', { class: i === 0 ? 'btn primary' : 'btn ghost', type: 'button', disabled: !callable, onclick: () => { state.selected = r; location.hash = '#broker'; } }, callable ? 'Call through Myana' : 'Not callable yet')),
     why);
 }
 
