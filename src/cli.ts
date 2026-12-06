@@ -25,6 +25,9 @@ const HELP = `myana — find the right agent, not just the cheapest
       --json                       machine-readable output
   myana inspect <n|id>             full detail for a result of the last search
   myana call <n|id> <tool> '<json args>'   invoke an MCP tool and write a receipt
+  myana serve                      be an MCP server other agents can call: find_agents, inspect_agent, call_agent (stdio)
+      --http 8799                  serve streamable HTTP on this port instead, with an agent card
+      --host 127.0.0.1             address to bind for --http
   myana ledger                     receipts: the evidence Myana has gathered itself
   myana anchor                     publish receipt hashes to Hedera so anyone can check them
   myana sources                    the registries Myana searches
@@ -89,7 +92,7 @@ async function main() {
       limit: { type: 'string', default: '20' }, probe: { type: 'string', default: '8' }, top: { type: 'string', default: '5' },
       max: { type: 'string' }, live: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
       base: { type: 'string' }, daily: { type: 'string' }, 'auto-limit': { type: 'string' }, execute: { type: 'boolean' }, approve: { type: 'boolean' },
-      label: { type: 'string' }, address: { type: 'string' },
+      label: { type: 'string' }, address: { type: 'string' }, http: { type: 'string' }, host: { type: 'string' },
     },
   });
   if (!cmd || v.help || cmd === 'help') return console.log(HELP);
@@ -140,6 +143,11 @@ async function main() {
     for (const c of result.content ?? []) if (c.text) console.log(c.text);
     console.log(dim(`\nreceipt ${receipt.id} · ${receipt.outcome} · ${receipt.ms}ms · not anchored yet`));
     return;
+  }
+
+  if (cmd === 'serve') {
+    if (v.http) return (await import('./serve/http.ts')).serveHttp(Number(v.http), v.host);
+    return (await import('./serve/stdio.ts')).serveStdio();
   }
 
   if (cmd === 'ledger') {
