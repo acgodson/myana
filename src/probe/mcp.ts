@@ -1,6 +1,3 @@
-// Minimal MCP client over streamable HTTP: enough to prove a server is live,
-// list what it exposes, and call a tool. No dependencies.
-
 export type McpTool = { name: string; description?: string; inputSchema?: unknown };
 export type McpProbe = { ok: boolean; latencyMs: number; server?: string; tools: McpTool[]; error?: string };
 export type McpResult = { content?: { type: string; text?: string }[]; isError?: boolean; structuredContent?: unknown };
@@ -39,7 +36,6 @@ async function rpc(url: string, body: object, session: string | undefined, timeo
   const wantId = (body as { id: number }).id;
   let msg: any;
   if ((res.headers.get('content-type') ?? '').includes('text/event-stream')) {
-    // Read the stream as it arrives and stop at our answer: servers may keep it open.
     const reader = res.body!.getReader();
     const dec = new TextDecoder();
     let buf = '';
@@ -52,7 +48,7 @@ async function rpc(url: string, body: object, session: string | undefined, timeo
         buf = buf.slice(cut).replace(/^\r?\n\r?\n/, '');
         const data = event.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trimStart()).join('\n');
         if (!data) continue;
-        try { const m = JSON.parse(data); if (m.id === wantId) { msg = m; break outer; } } catch { /* keep-alive */ }
+        try { const m = JSON.parse(data); if (m.id === wantId) { msg = m; break outer; } } catch {}
       }
       if (done) break;
     }

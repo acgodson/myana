@@ -9,7 +9,6 @@ const SOURCES: Source[] = [hol, mcpRegistry, ...erc8004Sources, ens];
 export const allSources = () => SOURCES;
 
 export function pickSources(csv?: string): Source[] {
-  // By default, only sources that can answer now (an unbuilt index would just report an error).
   if (!csv) return SOURCES.filter(s => s.ready?.() ?? true);
   const want = csv.split(',').map(s => s.trim());
   const unknown = want.filter(w => !SOURCES.some(s => s.id === w));

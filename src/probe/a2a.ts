@@ -1,4 +1,3 @@
-// A2A: an agent publishes a card describing its skills. Fetching it live is the probe.
 export type A2aSkill = { id?: string; name: string; description?: string; tags?: string[] };
 export type A2aProbe = { ok: boolean; latencyMs: number; name?: string; skills: A2aSkill[]; error?: string };
 

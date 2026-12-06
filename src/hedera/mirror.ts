@@ -1,4 +1,3 @@
-// Hedera Testnet mirror node reads.
 export const MIRROR = 'https://testnet.mirrornode.hedera.com/api/v1';
 
 export async function mirror(p: string) {

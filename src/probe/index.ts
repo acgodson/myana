@@ -1,9 +1,8 @@
-// Probing turns a claim into evidence: call the endpoint, record what it exposes.
 import type { Offer } from '../core/types.ts';
 import { probeMcp } from './mcp.ts';
 import { probeA2a } from './a2a.ts';
 
-const MAX_SKILLS = 60; // some gateways expose thousands of tools
+const MAX_SKILLS = 60;
 
 export async function probeOffer(offer: Offer): Promise<Offer> {
   if (offer.endpoints.mcp) {

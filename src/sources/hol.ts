@@ -1,13 +1,10 @@
-// Hashgraph Online Registry Broker: a public index over many agent registries
-// (ERC-8004, Virtuals ACP, MCP directories, A2A, HCS-10 and more).
-// Search is open; no key needed.
+// Hashgraph Online Registry Broker: a public index over many agent registries.
 import { keywords } from '../core/keywords.ts';
 import type { Offer, Protocol, Skill, Source } from '../core/types.ts';
 
 const BASE = process.env.MYANA_HOL_URL ?? 'https://hol.org/registry/api/v1';
-// Protocols Myana can reach, or whose registry publishes a third-party track record.
 const KEEP: Record<string, Protocol> = { mcp: 'mcp', a2a: 'a2a', 'hcs-10': 'hcs-10', x402: 'x402', acp: 'acp', 'acp-virtuals': 'acp' };
-const USDC = new Set(['0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', '0x036cbd53842c5426634e7929541ec2318f3dcf7e']); // Base, Base Sepolia
+const USDC = new Set(['0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', '0x036cbd53842c5426634e7929541ec2318f3dcf7e']);
 const isPage = (u?: string) => !u || !u.startsWith('http') || /pulsemcp\.com|github\.com/.test(u);
 
 function toOffer(h: any): Offer | null {
@@ -19,7 +16,6 @@ function toOffer(h: any): Offer | null {
   const primary: string | undefined = h.endpoints?.primary;
   const endpoints: Offer['endpoints'] = {};
   if (protocols.includes('mcp')) {
-    // Directory listings often point at a web page, not a server. Only keep real remotes.
     const remote = [meta.remotes?.[0]?.url, h.profile?.mcpServer?.connectionInfo?.url, meta.connectionUrl, primary].find(u => !isPage(u));
     if (remote) endpoints.mcp = remote;
   }
@@ -35,7 +31,6 @@ function toOffer(h: any): Offer | null {
   if (description) skills.push({ text: `${h.name}: ${description}`, grade: 'claimed' });
   for (const label of meta.capabilityLabels ?? []) skills.push({ text: String(label), grade: 'claimed' });
 
-  // Third-party track record, where the underlying registry publishes one.
   const t = h.trustScores ?? {};
   const success = t['acp.jobs.successRate'], rating = t['acp.reviews.rating'];
   if (description && typeof success === 'number' && success >= 60)
@@ -72,7 +67,6 @@ export const hol: Source = {
   id: 'hol',
   label: 'Hashgraph Online registry',
   async search(task, limit) {
-    // The index matches keywords: ask for the key words together, then each alone, and merge.
     const words = keywords(task, 3);
     const queries = [...new Set([words.join(' '), ...words])].filter(Boolean);
     const batches = await Promise.allSettled(queries.map(q => query(q, limit)));

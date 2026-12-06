@@ -1,5 +1,3 @@
-// The official MCP Registry. Only servers with a public remote URL are kept,
-// because those are the ones Myana can actually reach and check.
 import { keywords } from '../core/keywords.ts';
 import type { Offer, Source } from '../core/types.ts';
 
@@ -9,7 +7,6 @@ const META = 'io.modelcontextprotocol.registry/official';
 function toOffer(entry: any): Offer | null {
   const s = entry?.server;
   if (!s?.name || entry._meta?.[META]?.status === 'deprecated') return null;
-  // A remote that demands a header (usually a key) cannot be called without an account.
   const remote = (s.remotes ?? []).find((r: any) => r.url?.startsWith('https://') && !(r.headers ?? []).some((h: any) => h.isRequired));
   if (!remote) return null;
   const description = String(s.description ?? '').trim();
@@ -40,7 +37,6 @@ export const mcpRegistry: Source = {
   id: 'mcp',
   label: 'Official MCP Registry',
   async search(task, limit) {
-    // The registry matches a single word against server names, so ask per key word.
     const batches = await Promise.allSettled(keywords(task, 4).map(w => query(w, limit)));
     const ok = batches.filter(b => b.status === 'fulfilled') as PromiseFulfilledResult<any[]>[];
     if (!ok.length) throw (batches[0] as PromiseRejectedResult)?.reason ?? new Error('nothing to search for');
