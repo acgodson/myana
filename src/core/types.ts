@@ -64,4 +64,7 @@ export type Source = {
   id: string;
   label: string;
   search(query: string, limit: number): Promise<Offer[]>;
+  ready?(): boolean;           // false = skip in default searches (e.g. a local index not built yet); absent = always ready
+  status?(): string;           // one line for `myana sources`
+
 };
