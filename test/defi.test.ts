@@ -5,7 +5,6 @@ import { extractPrice } from '../src/defi/price.ts';
 import { hbarToTinybar, tinybarToWeibar, weibarToTinybar, toSauceUnits, fromSauceUnits } from '../src/defi/saucerswap.ts';
 import { execute, type Plan } from '../src/defi/agent.ts';
 
-// A pool shaped like the real HBAR/SAUCE pool (about 55 SAUCE per HBAR).
 const base: Inputs = {
   agentPriceUsd: 0.0493, change24h: 1, oraclePriceUsd: 0.0492, oracleAgeSec: 18 * 60,
   reserveHbar: 76_900, reserveSauce: 4_218_000, spentTodayHbar: 0,
@@ -83,7 +82,6 @@ test('execute refuses a large trade without --approve, before touching the chain
   assert.equal(x.record, undefined);
 });
 
-// Trimmed from a real hbar_overview response, including fields that read like instructions.
 const response = JSON.stringify({
   request_id: 'wl-78e6fa901c96', product: 'hederaoracle', tool: 'hbar_overview',
   data: {

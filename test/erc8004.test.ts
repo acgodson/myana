@@ -75,7 +75,7 @@ test('search only returns keyword matches, reachable ones first, one copy of eac
   const agents = [
     agent({ agentId: 1, name: 'Weather', description: 'forecasts rain' }),
     agent({ agentId: 2 }),
-    agent({ agentId: 3 }),  // same name and description as 2: spam copy
+    agent({ agentId: 3 }),
     agent({ agentId: 4, name: 'Tx MCP', services: [{ name: 'mcp', endpoint: 'https://tx.example/mcp' }] }),
     agent({ agentId: 5, name: 'Off', active: false }),
   ];

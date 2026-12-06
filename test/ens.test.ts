@@ -39,7 +39,6 @@ test('a name without agent records is skipped', () => {
   assert.equal(toOffer(resolved({ [KEYS.description]: 'Parent name for some agents' })), null);
   assert.equal(toOffer(resolved({})), null);
   assert.equal(hasAgentRecords(resolved({ [KEYS.web]: 'https://x.example' })), true);
-  // description is used for the skill when there is no agent-context
   const o = toOffer(resolved({ [KEYS.description]: 'Odds desk', [KEYS.mcp]: 'https://x.example/mcp' }))!;
   assert.equal(o.description, 'Odds desk');
 });
@@ -51,10 +50,8 @@ test('two-way check passes only when the name points back at the entry that decl
   assert.equal(check?.kind, 'ens-registry');
   assert.match(check!.detail, /ERC-8004 entry #11680 on Ethereum Sepolia point at each other/);
   assert.equal(toOffer(both, [sepoliaOrigin])!.identityCheck?.detail, check!.detail);
-  // Points at another entry, or at none: no check.
   assert.equal(twoWayCheck(resolved({ [registrationKey(11155111, 1)]: '1' }), [sepoliaOrigin]), null);
   assert.equal(twoWayCheck(both, []), null, 'a name only in the catalogue file has no registry entry to check against');
-  // Same agent id on another chain is a different entry.
   assert.equal(twoWayCheck(both, [{ chainId: 296, agentId: 11680, network: 'Hedera Testnet' }]), null);
 });
 
