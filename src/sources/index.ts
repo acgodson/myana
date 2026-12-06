@@ -1,7 +1,8 @@
 import type { Source } from '../core/types.ts';
 import { hol } from './hol.ts';
+import { mcpRegistry } from './mcp-registry.ts';
 
-const SOURCES: Source[] = [hol];
+const SOURCES: Source[] = [hol, mcpRegistry];
 
 export const allSources = () => SOURCES;
 
