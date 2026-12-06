@@ -219,18 +219,18 @@ Sepolia (`eth_estimateGas`; the catalogue reports 76.7M), so it is sent with
 the catalogue's 100M limit. The whole setup is about 105M gas on Sepolia, which
 cost about 0.00014 ETH at the 0.0013 gwei Sepolia fee when this was written.
 
-**On chain (Sepolia).** <!-- Fill in after running setup and demo: the links are printed and kept by `myana govern show`. -->
+**On chain (Sepolia).**
 
 | Step | Transaction |
 |---|---|
-| Account minted | _tx link_ |
-| Policy (setText on the dca resolver) | _tx link_ |
-| Roles | _tx link_ |
-| ENS right for the account | _tx link_ |
-| Reviewed: agent request | _tx link_ |
-| Reviewed: owner approval | _tx link_ |
-| Allowed: agent sets agent-status | _tx link_ |
-| Rejected: agent writes the parent name (reverted) | _tx link_ |
+| Account minted | [0x0030d753…](https://sepolia.etherscan.io/tx/0x0030d75359b254881c093969199cb4b09db4985e888d877c8feb1c6535011cf9) |
+| Policy (setText on the dca resolver) | [0xdbea01b9…](https://sepolia.etherscan.io/tx/0xdbea01b9a6716cee97376273c7cab9a4143fa56ad236d79babb799e26239cd0e) |
+| Roles | [0xf0d13517…](https://sepolia.etherscan.io/tx/0xf0d13517bc549cef4ff378491e77a840672f13d3985d027f46b3c0e3f2dc3a59) |
+| ENS right for the account | [0xc02934be…](https://sepolia.etherscan.io/tx/0xc02934be89440235833a883d966e08a9671d5f62c0163b7db15f7bc8bcb85d98) |
+| Reviewed: agent request | [0x319e943e…](https://sepolia.etherscan.io/tx/0x319e943e31a735447a716a047297e0befe02775a1c0d62bda6856ede3b508a0c) |
+| Reviewed: owner approval | [0x81f811f3…](https://sepolia.etherscan.io/tx/0x81f811f3bc8dc6f07cc464b1f75ae30b56d4fdc418dec917445fc577d75d3b89) |
+| Allowed: agent sets agent-status | [0xfbd8dbf2…](https://sepolia.etherscan.io/tx/0xfbd8dbf2d0b32e8138630abacbf63e7f50ae3759e85f3587790d38f81b4ed6c7) |
+| Rejected: agent writes the parent name (reverted) | [0x8d4584bb…](https://sepolia.etherscan.io/tx/0x8d4584bbbab8ac22ac0f982f9510ea56b35aaf154bf5c23444a74b5f3d6acf60) |
 
 Account on Etherscan: https://sepolia.etherscan.io/address/0x675331024085423b0000B8F8D69DfEe00Ff1d790
 
