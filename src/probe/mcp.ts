@@ -21,15 +21,31 @@ async function rpc(url: string, body: object, session: string | undefined, timeo
   const sid = res.headers.get('mcp-session-id') ?? session;
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   if (!('id' in body)) { await res.body?.cancel(); return { sid, msg: undefined }; }
-  const text = await res.text();
+  const wantId = (body as { id: number }).id;
   let msg: any;
   if ((res.headers.get('content-type') ?? '').includes('text/event-stream')) {
-    // take the last data: line that is a JSON-RPC response for our id
-    for (const line of text.split(/\r?\n/)) {
-      if (!line.startsWith('data:')) continue;
-      try { const m = JSON.parse(line.slice(5)); if (m.id === (body as any).id) msg = m; } catch { /* keep-alive */ }
+    // Read the stream as it arrives and stop at our answer: servers may keep it open.
+    const reader = res.body!.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    outer: for (;;) {
+      const { value, done } = await reader.read();
+      if (value) buf += dec.decode(value, { stream: true });
+      let cut: number;
+      while ((cut = buf.search(/\r?\n\r?\n/)) !== -1) {
+        const event = buf.slice(0, cut);
+        buf = buf.slice(cut).replace(/^\r?\n\r?\n/, '');
+        const data = event.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trimStart()).join('\n');
+        if (!data) continue;
+        try { const m = JSON.parse(data); if (m.id === wantId) { msg = m; break outer; } } catch { /* keep-alive */ }
+      }
+      if (done) break;
     }
-  } else msg = JSON.parse(text);
+    reader.cancel().catch(() => {});
+  } else {
+    const j = await res.json() as any;
+    msg = Array.isArray(j) ? j.find((m: any) => m.id === wantId) : j;
+  }
   if (!msg) throw new Error('no JSON-RPC response');
   if (msg.error) throw new Error(msg.error.message ?? 'JSON-RPC error');
   return { sid, msg };
