@@ -328,3 +328,26 @@ td.r,th.r{text-align:right}
 .below .sources{margin:0;justify-content:center}
 .below .src{border-radius:999px;min-height:32px;font-size:13px;padding:0 12px;background:transparent}
 .below .src .cnt{display:none}
+
+.h-sub{font:400 22px/1.2 var(--serif);letter-spacing:-.01em;margin-bottom:14px}
+.bring{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch;max-width:1120px;margin:0 auto}
+.bring-card{padding:28px 30px;border-radius:20px;border:0;box-shadow:var(--sh2);display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.bring-card .field{align-self:stretch}
+.bring-card .h-sec{margin-top:-4px}
+.bring-tools{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.bring-tools li{display:grid;grid-template-columns:130px 1fr;gap:12px}
+.bring-tools .mono{font-weight:600}
+.bring-foot{margin-top:auto;padding-top:8px}
+.example{margin-top:72px}
+.example-head{text-align:center;margin-bottom:28px}
+.example-head .h-sec{font-size:34px}
+.example-head p{margin-top:8px;font-size:16px}
+.example .card,.soft-card,.soft-cards .card{border-radius:20px;border:0;box-shadow:var(--sh2)}
+.example .card-head,.soft-card .card-head{padding:18px 24px}
+.quote-box{background:var(--bg);border-radius:16px;padding:16px 18px}
+.soft-card .tl-box{margin-top:12px}
+.bring-perks{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:15px}
+.bring-perks li{display:flex;align-items:center;gap:10px}
+.example .split{grid-template-columns:minmax(0,1fr) 320px}
+.example .split .h-sec{font-size:22px}
+@media (max-width:960px){.bring{grid-template-columns:1fr}}
