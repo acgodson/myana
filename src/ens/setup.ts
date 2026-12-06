@@ -42,7 +42,8 @@ export async function observe(owner: Address, label?: string): Promise<Observed>
   const [chainId, available, [base, premium], minAge, maxAge, eth, usdc, allowance, fees, block, want] = await Promise.all([
     pub().getChainId(),
     read(ETH_REGISTRAR, 'isAvailable', [fleet.label]),
-    read(ETH_REGISTRAR, 'getRegisterPrice', [fleet.label, YEAR, MOCK_USDC]),
+    // Reverts once the name is taken; there is nothing to pay then.
+    read(ETH_REGISTRAR, 'getRegisterPrice', [fleet.label, YEAR, MOCK_USDC]).catch(() => [0n, 0n]),
     read(ETH_REGISTRAR, 'MIN_COMMITMENT_AGE'),
     read(ETH_REGISTRAR, 'MAX_COMMITMENT_AGE').catch(() => 86_400n),
     pub().getBalance({ address: owner }),
@@ -95,14 +96,14 @@ export async function setup(account: PrivateKeyAccount, o: Observed, log: Log): 
   const owner = account.address;
   let gasUsed = 0n;
   state.addresses = { mainResolver: L.mainResolver, ownResolver: L.ownResolver, subRegistry: L.subRegistry };
-  const send = async (step: string, p: { address: Address; abi?: any; functionName: string; args: unknown[] }) => {
+  const send = async (step: string, p: { address: Address; abi?: any; functionName: string; args: unknown[] }, shown = step) => {
     const { request } = await pub().simulateContract({ abi, ...p, account } as any);  // fail before paying gas
     const hash = await w.writeContract(request as any);
     state.txs[step] = hash; saveState(state);
     const r = await pub().waitForTransactionReceipt({ hash });
     if (r.status !== 'success') throw new Error(`${step} reverted: ${txUrl(hash)}`);
     gasUsed += r.gasUsed;
-    log(step, `${txUrl(hash)}  gas ${r.gasUsed}`);
+    log(shown, `${txUrl(hash)}  gas ${r.gasUsed}`);
     return r;
   };
 
@@ -130,7 +131,7 @@ export async function setup(account: PrivateKeyAccount, o: Observed, log: Log): 
   const resolverInit = encodeFunctionData({ abi, functionName: 'initialize', args: [[{ account: owner, roleBitmap: ALL_ROLES }], []] });
   for (const [step, addr, version] of [['resolver (parent and listings)', L.mainResolver, 0n], ['resolver (dca, own)', L.ownResolver, 1n]] as const) {
     if (await hasCode(addr)) log(step, `skip: deployed at ${addr}`);
-    else await send(step, { address: FACTORY, functionName: 'deployProxy', args: [RESOLVER_IMPL, resolverSalt(owner, version), resolverInit] });
+    else await send(step, { address: FACTORY, functionName: 'deployProxy', args: [RESOLVER_IMPL, resolverSalt(owner, L.parent, version), resolverInit] });
   }
   if (await hasCode(L.subRegistry)) log('subregistry', `skip: deployed at ${L.subRegistry}`);
   else await send('subregistry', { address: FACTORY, functionName: 'deployProxy', args: [USER_REGISTRY_IMPL, registrySalt(L.parent),
@@ -166,7 +167,7 @@ export async function setup(account: PrivateKeyAccount, o: Observed, log: Log): 
     }
     const step = `records ${own ? 'own resolver' : 'main resolver'}`;
     if (!calls.length) log(step, 'skip: all records already equal');
-    else await send(`${step}: ${names.join(', ')}`, { address: resolver, functionName: 'multicall', args: [calls] });
+    else await send(step, { address: resolver, functionName: 'multicall', args: [calls] }, `${step}: ${names.join(', ')}`);
   }
 
   // 7. The fleet becomes discoverable through the ens source.
