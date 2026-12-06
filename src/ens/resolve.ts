@@ -37,6 +37,9 @@ export function resolveName(name: string, keys: string[]): Promise<Resolved | nu
   return cache.get(k)!;
 }
 
+/** The same read without the cache, for checking a record right after writing it. */
+export const resolveFresh = (name: string, keys: string[]) => read(name, keys);
+
 async function read(raw: string, keys: string[]): Promise<Resolved | null> {
   let name: string;
   try { name = normalize(raw); } catch { return null; }
