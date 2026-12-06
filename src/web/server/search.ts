@@ -1,20 +1,12 @@
 // Search for the console: the same pipeline as `myana search`, reporting each source as it answers.
-import { defaultEmbedder } from '../../core/model.ts';
 import { parseBudget, parseRequest } from '../../core/request.ts';
-import type { Scored, Source } from '../../core/types.ts';
+import type { Source } from '../../core/types.ts';
 import { search } from '../../pipeline.ts';
+import { embedder, remember } from '../../serve/tools.ts';
 import { allSources, pickSources } from '../../sources/index.ts';
 import type { Send } from './stream.ts';
 
-const embedder = defaultEmbedder();
-const seen = new Map<string, { scored: Scored; task: string }>();
 const PROBE = 8;
-
-export function lookup(id: string) {
-  const hit = seen.get(id);
-  if (!hit) throw new Error(`unknown agent id "${id}"; search again and pick a result`);
-  return hit;
-}
 
 let sourceCache: { at: number; list: object[] } | undefined;
 
@@ -50,7 +42,7 @@ export async function runSearch(body: { task?: string; budget?: string; sources?
     },
   }));
   const res = await search(req, { sources: watched, limit: 20, probe: PROBE, embedder });
-  for (const r of res.ranked) seen.set(r.offer.id, { scored: r, task: req.task });
+  remember(res.ranked, req.task);
   send({
     type: 'result', task: req.task, budget: req.budget,
     eligible: res.ranked.length, probed: res.probed,

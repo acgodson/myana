@@ -2,11 +2,13 @@
 import { createServer } from 'node:http';
 import { serveFile } from '../web/files.ts';
 import { handleApi, token } from './api.ts';
+import { HttpError, publicUrl, readText, visitor } from './guard.ts';
 import { DESCRIPTION, handle, parseError } from './rpc.ts';
 import { TOOLS } from './tools.ts';
 
 export function serveHttp(port: number, host = '127.0.0.1') {
-  const base = `http://${host}:${port}`;
+  const open = publicUrl();
+  const base = open ?? `http://${host}:${port}`;
   const hosts = new Set([`${host}:${port}`, `127.0.0.1:${port}`, `localhost:${port}`]);
   const card = {
     name: 'Myana',
@@ -18,22 +20,23 @@ export function serveHttp(port: number, host = '127.0.0.1') {
   };
   const server = createServer(async (req, res) => {
     const send = (status: number, body?: object) => {
-      res.writeHead(status, body ? { 'content-type': 'application/json' } : {});
+      res.writeHead(status, { 'cache-control': 'no-store', ...(body ? { 'content-type': 'application/json' } : {}) });
       res.end(body ? JSON.stringify(body) : undefined);
     };
     const url = (req.url ?? '/').split('?')[0];
+    if (req.method === 'GET' && url === '/healthz') return send(200, { ok: true });
     if (req.method === 'GET' && url === '/.well-known/agent-card.json') return send(200, card);
     if (url === '/mcp') {
       if (req.method !== 'POST') return send(405, { error: 'use POST' });
-      let text = '';
-      for await (const chunk of req) text += chunk;
+      let text;
+      try { text = await readText(req); } catch (e) { return send((e as HttpError).status ?? 400, { error: (e as Error).message }); }
       let msg;
       try { msg = JSON.parse(text); } catch { return send(400, parseError()); }
-      const reply = await handle(msg);
+      const reply = await handle(msg, visitor(req));
       if (!reply) return send(202);
       return send(200, reply);
     }
-    if (!hosts.has(req.headers.host ?? '')) return send(421, { error: 'unknown host' });
+    if (!open && !hosts.has(req.headers.host ?? '')) return send(421, { error: 'unknown host' });
     if (url.startsWith('/api/')) return handleApi(req, res, url, base);
     if (req.method === 'GET' && serveFile(url, res, token)) return;
     send(404, { error: 'not found' });

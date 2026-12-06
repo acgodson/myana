@@ -3,7 +3,7 @@ import { hashscanTx } from '../../hedera/mirror.ts';
 import { agentAccount, payQuote } from '../../pay/agent.ts';
 import { findQuote, quote } from '../../pay/quote.ts';
 import { settle, verifyPayment } from '../../pay/settle.ts';
-import { lookup } from './search.ts';
+import { lookup } from '../../serve/tools.ts';
 import type { Send } from './stream.ts';
 
 export const BUYER = 'dca.myana-agents.eth';

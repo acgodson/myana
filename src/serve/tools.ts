@@ -6,9 +6,16 @@ import { quote } from '../pay/quote.ts';
 import { settle } from '../pay/settle.ts';
 import { search } from '../pipeline.ts';
 import { allSources, pickSources } from '../sources/index.ts';
+import { take } from './limits.ts';
 
-const embedder = defaultEmbedder();
+export const embedder = defaultEmbedder();
 const seen = new Map<string, { scored: Scored; task: string }>();
+const KEEP = 2000;
+
+export function remember(ranked: Scored[], task: string) {
+  for (const r of ranked) { seen.delete(r.offer.id); seen.set(r.offer.id, { scored: r, task }); }
+  for (const id of seen.keys()) { if (seen.size <= KEEP) break; seen.delete(id); }
+}
 
 export const TOOLS = [
   {
@@ -67,20 +74,25 @@ function summary(r: Scored) {
   };
 }
 
-function lookup(id: string) {
+export function lookup(id: string) {
   const hit = seen.get(id);
-  if (!hit) throw new Error(`unknown agent id "${id}"; call find_agents first and use an id from its results`);
+  if (!hit) throw new Error(`unknown agent id "${id}"; search first (find_agents or the console) and use an id from its results`);
   return hit;
 }
 
-async function findAgents(a: { task: string; budget?: string; protocol?: string; sources?: string[]; limit?: number }) {
+async function findAgents(a: { task: string; budget?: string; protocol?: string; sources?: string[]; limit?: number }, who: string) {
   if (!a.task) throw new Error('task is required');
+  const release = take('search', who);
+  try { return await find(a); } finally { release(); }
+}
+
+async function find(a: { task: string; budget?: string; protocol?: string; sources?: string[]; limit?: number }) {
   const req = parseRequest(a.task, {
     budget: a.budget ? parseBudget(a.budget).budget : undefined,
     protocols: a.protocol ? a.protocol.split(',') as Protocol[] : undefined,
   });
   const res = await search(req, { sources: pickSources(a.sources?.join(',')), limit: 20, probe: 8, embedder });
-  for (const r of res.ranked) seen.set(r.offer.id, { scored: r, task: req.task });
+  remember(res.ranked, req.task);
   return {
     task: req.task,
     sources: res.reports,
@@ -89,9 +101,10 @@ async function findAgents(a: { task: string; budget?: string; protocol?: string;
   };
 }
 
-async function callTool(a: { id: string; tool: string; arguments?: object; payment?: { quoteId: string; tx: string } }) {
+async function callTool(a: { id: string; tool: string; arguments?: object; payment?: { quoteId: string; tx: string } }, who: string) {
   const { scored, task } = lookup(a.id);
   if (!a.payment) {
+    take('quote', who);
     const q = await quote(scored.offer, a.tool, a.arguments ?? {});
     return { payment_required: q, how_to_pay: `send ${q.amountHbar} HBAR on Hedera Testnet to ${q.payTo.evmAddress} (account ${q.payTo.accountId}), then call call_agent again with payment: { quoteId: "${q.quoteId}", tx: "<0x transaction hash>" }` };
   }
@@ -108,17 +121,17 @@ async function callTool(a: { id: string; tool: string; arguments?: object; payme
   };
 }
 
-const HANDLERS: Record<string, (a: any) => Promise<object> | object> = {
+const HANDLERS: Record<string, (a: any, who: string) => Promise<object> | object> = {
   find_agents: findAgents,
   inspect_agent: (a: { id: string }) => lookup(a.id).scored,
   call_agent: callTool,
 };
 
-export async function runTool(name: string, args: object) {
+export async function runTool(name: string, args: object, who = 'local') {
   const handler = HANDLERS[name];
   if (!handler) return { isError: true, content: [{ type: 'text', text: `unknown tool "${name}"` }] };
   try {
-    const out = await handler(args ?? {});
+    const out = await handler(args ?? {}, who);
     return { content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out };
   } catch (e) {
     return { isError: true, content: [{ type: 'text', text: (e as Error).message }] };

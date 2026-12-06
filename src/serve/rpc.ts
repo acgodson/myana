@@ -6,7 +6,7 @@ export const DESCRIPTION = 'Google Flights for AI agents: finds the right agent 
 
 type Message = { jsonrpc: '2.0'; id?: number | string | null; method?: string; params?: any };
 
-async function answer(method: string, params: any) {
+async function answer(method: string, params: any, who?: string) {
   if (method === 'initialize') return {
     protocolVersion: PROTOCOL,
     capabilities: { tools: {} },
@@ -15,13 +15,13 @@ async function answer(method: string, params: any) {
   };
   if (method === 'ping') return {};
   if (method === 'tools/list') return { tools: TOOLS };
-  if (method === 'tools/call') return runTool(params?.name, params?.arguments);
+  if (method === 'tools/call') return runTool(params?.name, params?.arguments, who);
   return undefined;
 }
 
-export async function handle(msg: Message) {
+export async function handle(msg: Message, who?: string) {
   if (msg.id === undefined || !msg.method) return undefined;
-  const result = await answer(msg.method, msg.params);
+  const result = await answer(msg.method, msg.params, who);
   if (result === undefined) return { jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: `method not found: ${msg.method}` } };
   return { jsonrpc: '2.0', id: msg.id, result };
 }
