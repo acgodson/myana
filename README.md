@@ -14,6 +14,7 @@ Engine and CLI first. No UI yet.
     ./bin/myana ledger
     ./bin/myana anchor      # needs a Hedera testnet account in .env
     ./bin/myana index erc8004-hedera   # crawl an ERC-8004 registry once, then it is searched too
+    ./bin/myana defi        # DCA agent on Hedera Testnet: a dry run unless --execute
 
 Needs Node 23.6 or newer. No API keys. The first search downloads a small
 language model (about 25 MB) used to compare task and skill text.
@@ -57,15 +58,50 @@ All results are real records from those registries. Nothing is seeded or mocked.
 
 ## On Hedera Testnet
 
-Receipt hashes are published to topic [0.0.11761725](https://hashscan.io/testnet/topic/0.0.11761725).
+Receipt and DeFi decision hashes are published to topic [0.0.11761725](https://hashscan.io/testnet/topic/0.0.11761725).
 Only hashes and public ids are written, never task text or responses.
+
+## DeFi agent
+
+`myana defi` decides whether to buy SAUCE with a small amount of HBAR on
+SaucerSwap V1 (Hedera Testnet), and how much. The decision is rule-based, not
+an LLM: the same inputs always give the same decision, and every rule that
+fires is printed with its numbers.
+
+1. It finds an HBAR price agent through Myana's own search (live MCP agents
+   with a price tool that needs no arguments), calls it and writes a receipt,
+   so the agent earns evidence. Responses are treated as data: only numbers
+   are read.
+2. It reads the Chainlink HBAR/USD oracle on Hedera and the HBAR/SAUCE pool.
+3. It skips if the oracle is older than 2 hours, if no agent gave a price, or
+   if the agent and the oracle disagree by more than 2%.
+4. Size is the base amount (1 HBAR) x1.5 when HBAR rose 5% or more in 24h
+   (each HBAR buys more), x0.5 when it fell 5% or more, then capped at the
+   per-trade maximum (3 HBAR) and what is left of the daily limit (5 HBAR,
+   UTC day). It skips if the trade would move the pool more than 1%, and
+   accepts at most 0.5% slippage.
+5. Above 2 HBAR a human must confirm with `--approve`.
+
+Without `--execute` nothing is spent: it prints the plan, the data and where
+it came from, and the command to run. With `--execute` it associates SAUCE
+with the account if needed, simulates the swap, sends it, then logs the
+decision to `.myana/decisions.jsonl` and anchors its hash on the HCS topic
+below. `myana defi history` lists every decision, skips included.
+
+    ./bin/myana defi                      # dry run
+    ./bin/myana defi --execute            # swap for real (needs .env)
+    ./bin/myana defi --base 2 --execute --approve
+    ./bin/myana defi history
+
+Limits: `--base 1 --max 3 --daily 5 --auto-limit 2` (HBAR).
 
 ## Layout
 
     src/core      data model, similarity, ranking, request parsing, receipts
     src/sources   one adapter per registry
     src/probe     live checks (MCP, A2A)
-    src/hedera    receipt anchoring (HCS)
+    src/hedera    receipt and decision anchoring (HCS)
+    src/defi      the DCA agent: price agent lookup, decision rules, SaucerSwap
     src/pipeline  discover -> probe -> add evidence -> rank
     src/cli.ts    the command line
 
