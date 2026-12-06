@@ -30,8 +30,15 @@ async function readAccount(): Promise<Account> {
   return { accountId, address: account.address, matches: info.evmAddress === account.address.toLowerCase(), balanceHbar: info.balanceHbar, associated };
 }
 
+// The public Hedera RPC sometimes answers "Service Unavailable"; a short retry gets past it.
+async function again<T>(read: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try { return await read(); } catch (e) { if (i >= 3) throw e; await new Promise(r => setTimeout(r, 3000)); }
+  }
+}
+
 export async function plan(limits: Limits): Promise<Plan> {
-  const [price, oracle, pool, gas] = await Promise.all([findPriceAgent(), ss.readOracle(), ss.readPool(), ss.maxGasHbar()]);
+  const [price, oracle, pool, gas] = await Promise.all([findPriceAgent(), again(ss.readOracle), again(ss.readPool), again(ss.maxGasHbar)]);
   const inputs: Inputs = {
     agentPriceUsd: price.found?.priceUsd, change24h: price.found?.change24h,
     oraclePriceUsd: oracle.priceUsd, oracleAgeSec: oracle.ageSec,
