@@ -1,6 +1,3 @@
-// `myana govern plan` and `setup`: one Bloxchain account from the official factory, governed by
-// the owner, through which the agent key may make ONE call: setText on the dca name's resolver.
-// Everything is read from chain first, so a rerun skips what is already done.
 import {
   GUARD_CONTROLLER_FUNCTION_SELECTORS as G, GuardConfigActionType, RUNTIME_RBAC_FUNCTION_SELECTORS as R,
   GUARD_CONTROLLER_OPERATION_TYPES, RUNTIME_RBAC_OPERATION_TYPES, RoleConfigActionType, TxAction,
@@ -21,12 +18,8 @@ import { sendChecked, signNew } from './meta.ts';
 import { loadGovern, saveGovern, type GovernState } from './state.ts';
 
 export const KEY = 'agent-status';
-export const AGENT_FUNDS = 3_000_000_000_000_000n;  // 0.003 Sepolia ETH for the agent's own gas
+export const AGENT_FUNDS = 3_000_000_000_000_000n;
 
-// Gas per step, measured on a Sepolia fork. Real Sepolia charges more for the same calls: the mint
-// estimates at 77.1M there against 16.1M on a fork (the catalogue reports 76.7M), so the estimate
-// uses x5 and every send has a fixed limit of about x8 the fork. Estimating per send is unsafe here:
-// a Bloxchain call that runs out of gas inside can still leave the outer tx successful.
 export const FORK_GAS = {
   mint: 16_112_549n, policy: 1_288_730n, roles: 4_309_450n, grant: 87_282n, fund: 21_000n,
   request: 597_333n, approve: 283_558n, allowed: 639_297n, rejected: 105_706n,
@@ -43,7 +36,6 @@ export type Observed = {
 
 const hasCode = async (a: Address) => Boolean(await pub().getCode({ address: a }));
 
-/** Where everything stands, from chain. Role-gated views are read as the owner. */
 export async function observe(owner: Address, agent: Address, label?: string): Promise<Observed> {
   const fleet = loadFleet(label);
   const dca = fleet.agents.find(a => a.ownResolver)!;
@@ -71,7 +63,6 @@ export async function observe(owner: Address, agent: Address, label?: string): P
   };
 }
 
-/** The guard batch: make setText a known function and allow it on the dca resolver only. */
 function guardActions(o: Observed) {
   const a = [];
   if (!o.registered) a.push({ actionType: GuardConfigActionType.REGISTER_FUNCTION, data: encodeRegisterFunction(pub() as any, GUARD_DEFS, SET_TEXT_SIG, OPERATION, SET_TEXT_ACTIONS) });
@@ -79,7 +70,6 @@ function guardActions(o: Observed) {
   return a;
 }
 
-/** The role batch: who may do what with setText. Atomic, so one existence check covers it. */
 export function roleActions(agent: Address) {
   const grant = (role: string, selector: `0x${string}`, ...actions: number[]) => ({
     actionType: RoleConfigActionType.ADD_FUNCTION_TO_ROLE,
@@ -87,35 +77,28 @@ export function roleActions(agent: Address) {
   });
   const T = TxAction;
   return [
-    // The agent signs its own setText intents, and may file a setText request for review.
     { actionType: RoleConfigActionType.CREATE_ROLE, data: encodeCreateRole(pub() as any, RBAC_DEFS, AGENT_ROLE, 1n) },
     { actionType: RoleConfigActionType.ADD_WALLET, data: encodeAddWallet(pub() as any, RBAC_DEFS, roleHash(AGENT_ROLE), agent) },
     grant(AGENT_ROLE, SET_TEXT, T.SIGN_META_REQUEST_AND_APPROVE, T.EXECUTE_TIME_DELAY_REQUEST),
     grant(AGENT_ROLE, G.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as `0x${string}`, T.SIGN_META_REQUEST_AND_APPROVE),
     grant(AGENT_ROLE, G.EXECUTE_WITH_TIMELOCK_SELECTOR as `0x${string}`, T.EXECUTE_TIME_DELAY_REQUEST),
-    // ...and relays its signed intents itself (the relay half must be a separate role).
     { actionType: RoleConfigActionType.CREATE_ROLE, data: encodeCreateRole(pub() as any, RBAC_DEFS, RELAY_ROLE, 1n) },
     { actionType: RoleConfigActionType.ADD_WALLET, data: encodeAddWallet(pub() as any, RBAC_DEFS, roleHash(RELAY_ROLE), agent) },
     grant(RELAY_ROLE, SET_TEXT, T.EXECUTE_META_REQUEST_AND_APPROVE),
     grant(RELAY_ROLE, G.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as `0x${string}`, T.EXECUTE_META_REQUEST_AND_APPROVE),
-    // The owner approves a pending setText request by signature; the broadcaster (also the owner) submits it.
     grant('OWNER_ROLE', SET_TEXT, T.SIGN_META_APPROVE),
     grant('BROADCASTER_ROLE', SET_TEXT, T.EXECUTE_META_APPROVE),
   ];
 }
 
-/** Run every step that is not done yet. Returns total gas used. */
 export async function setup(owner: PrivateKeyAccount, o: Observed, label: string | undefined, log: Log): Promise<bigint> {
   const { account, state } = o;
   let gasUsed = 0n;
   const save = (step: string) => (hash: `0x${string}`) => { state.txs[step] = hash; saveGovern(state); };
 
-  // 1. The account: a clone of the official BasicAccount, minted by the owner for itself.
   if (o.minted) log('account', `skip: ${account} exists${o.isClone ? ' (minted by the official factory)' : ''}`);
   else {
     const f = factory(owner);
-    // Sent without the SDK's pre-flight simulation: it simulates with the full 100M gas,
-    // and public Sepolia nodes cap eth_call below that. The send itself is not capped.
     const hash = await walletOf(owner).writeContract({ address: MINT.factory, abi: f.abi, functionName: 'cloneBloxDeterministic',
       args: [owner.address, owner.address, owner.address, TIMELOCK, INDEX, SALT], gas: MINT_GAS } as any);
     save('account')(hash);
@@ -127,7 +110,6 @@ export async function setup(owner: PrivateKeyAccount, o: Observed, label: string
     if (!(await settled(() => hasCode(account)))) throw new Error(`no code at ${account} yet`);
   }
 
-  // 2. Guard batch (owner signs, owner as broadcaster submits).
   const ga = guardActions(o);
   if (!ga.length) log('policy: setText on the dca resolver', 'skip: registered and whitelisted');
   else {
@@ -140,7 +122,6 @@ export async function setup(owner: PrivateKeyAccount, o: Observed, label: string
     gasUsed += r.gasUsed;
   }
 
-  // 3. Role batch: the agent's two roles and the owner's approval rights on setText.
   if (o.agentRole) log('roles', `skip: ${AGENT_ROLE} exists`);
   else {
     const metaTx = await settled(() => signNew(account, owner, {
@@ -152,12 +133,10 @@ export async function setup(owner: PrivateKeyAccount, o: Observed, label: string
     gasUsed += r.gasUsed;
   }
 
-  // 4. ENS: the account (not the agent key) gets the agent-status setter on the dca resolver.
   const g = await delegate(owner, { label, address: account }, log);
   if (g.grantTx) save('ens grant')(g.grantTx as `0x${string}`);
   gasUsed += g.gasUsed;
 
-  // 5. Gas money for the agent key, from the owner.
   const bal = await pub().getBalance({ address: o.agent });
   if (bal >= AGENT_FUNDS) log('fund agent', `skip: agent has ${bal} wei`);
   else {

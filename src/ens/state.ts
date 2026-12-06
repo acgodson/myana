@@ -1,5 +1,3 @@
-// Progress of `myana ens setup` and the delegate key, kept under MYANA_HOME (default ./.myana).
-// The commitment secret is saved before the commit is sent, so a crash before the reveal can continue.
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
@@ -11,7 +9,7 @@ export type EnsState = {
   secret?: Hex;
   commitment?: Hex;
   addresses?: Record<string, string>;
-  txs: Record<string, string>;   // step -> tx hash
+  txs: Record<string, string>;
   delegate?: { address: string; grantTx?: string };
 };
 
@@ -19,7 +17,6 @@ const home = () => process.env.MYANA_HOME ?? path.join(process.cwd(), '.myana');
 export const stateFile = () => path.join(home(), 'ens.json');
 export const delegateFile = () => path.join(home(), 'ens-delegate.json');
 
-/** Saved progress for this label and owner; a fresh record otherwise. */
 export function loadState(label: string, owner: string): EnsState {
   const f = stateFile();
   const s: EnsState | null = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
@@ -34,7 +31,6 @@ export function saveState(s: EnsState) {
 
 export const hasDelegateKey = () => Boolean(process.env.AGENT_PRIVATE_KEY) || existsSync(delegateFile());
 
-/** The throwaway testnet delegate key: AGENT_PRIVATE_KEY if set, else created once in a file of mode 600; never printed. */
 export function delegateKey(): { key: Hex; address: string; created: boolean } {
   const env = process.env.AGENT_PRIVATE_KEY;
   if (env) {

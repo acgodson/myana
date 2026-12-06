@@ -1,4 +1,3 @@
-// `myana ens`: publish Myana's agent fleet under one ENS name on Sepolia. A dry run unless --execute.
 import { formatEther, formatUnits, type Address } from 'viem';
 import { ownerAccount, txUrl } from './chain.ts';
 import { delegate } from './delegate.ts';

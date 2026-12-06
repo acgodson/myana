@@ -1,13 +1,9 @@
-// Myana's own agent fleet on ENS: read ens/fleet.json and work out every record to publish.
-// Listings for third-party servers are filled from the official MCP Registry at run time,
-// so the endpoint and description are the provider's own, never typed in by hand.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export type FleetAgent = { label: string; ownResolver?: boolean; delegateKey?: string; mcpRegistry?: string; records: Record<string, string> };
 export type Fleet = { label: string; parent: Record<string, string>; agents: FleetAgent[] };
-/** One name and the records it should hold. `own` = served by its own resolver (the delegated name). */
 export type Want = { name: string; label?: string; own: boolean; records: Record<string, string>; initialOnly?: string[] };
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -18,12 +14,10 @@ export function loadFleet(label?: string): Fleet {
   const f: Fleet = JSON.parse(readFileSync(path.join(ROOT, 'ens', 'fleet.json'), 'utf8'));
   if (label) f.label = label;
   if (!/^[a-z0-9-]{3,63}$/.test(f.label)) throw new Error(`label "${f.label}" must be 3-63 lowercase letters, digits or dashes`);
-  // One dedicated resolver is predicted (version 1), so one delegated name per fleet.
   if (f.agents.filter(a => a.ownResolver).length > 1) throw new Error('fleet.json: only one agent can have its own resolver');
   return f;
 }
 
-/** Records for a listed MCP server, from its registry entry. */
 export function listingRecords(entry: any): Record<string, string> {
   const s = entry?.server;
   const remote = (s?.remotes ?? []).find((r: any) => typeof r.url === 'string' && r.url.startsWith('https://'));
@@ -46,7 +40,6 @@ async function registryEntry(name: string): Promise<any> {
   return hit;
 }
 
-/** Every name of the fleet (parent first) with the records it should hold. */
 export async function wanted(f: Fleet): Promise<Want[]> {
   const parent = `${f.label}.eth`;
   const out: Want[] = [{ name: parent, own: false, records: { ...f.parent } }];

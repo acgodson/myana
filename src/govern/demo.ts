@@ -1,5 +1,3 @@
-// `myana govern demo`: the agent acts through the governed account. One call inside its policy
-// goes through; one outside it is refused by the account on chain; one is held for the owner.
 import {
   ABIS, GUARD_CONTROLLER_FUNCTION_SELECTORS as G, TxAction, txIdFromReceipt, type MetaTransaction,
 } from '@bloxchain/sdk';
@@ -15,23 +13,18 @@ import { saveGovern } from './state.ts';
 import { KEY, type Observed } from './setup.ts';
 
 export const VALUES = { allowed: 'working via governed account', reviewed: 'proposed by the agent, approved by the owner' };
-const INNER_GAS = 1_000_000n;  // what the account lets the resolver call use (setText takes ~52k on a fork)
-// Outer limits, about x8 the fork's use (see FORK_GAS in setup.ts).
+const INNER_GAS = 1_000_000n;
 export const SEND = { request: 5_000_000n, approve: 2_500_000n, allowed: 5_000_000n, rejected: 1_500_000n };
 
 export type DemoResult = { gasUsed: bigint; reviewed: Verdict; allowed: Verdict; rejected: Verdict };
 
-// The account wants the arguments alone: it puts the selector in front itself (passing full calldata
-// sends the selector twice, and the resolver call fails inside a tx that still succeeds).
 const setText = (name: string, value: string) => `0x${encodeFunctionData({ abi, functionName: 'setText', args: [dnsName(name), KEY, value] }).slice(10)}` as Hex;
 
-/** The agent's intent to make the account call setText on `target`. */
 export const intent = (o: Observed, agent: PrivateKeyAccount, target: Address, name: string, value: string) => signNew(o.account, agent, {
   handler: G.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as Hex, action: TxAction.SIGN_META_REQUEST_AND_APPROVE,
   target, selector: SET_TEXT, params: setText(name, value), operationType: OPERATION_TYPE, gasLimit: INNER_GAS,
 });
 
-/** The live record (resolveName caches per process, so read it fresh). */
 export const record = async (name: string) => (await resolveFresh(name, [KEY]))?.texts[KEY] ?? '';
 const recordIs = (o: Observed, value: string) => settled(async () => (await record(o.name)) === value);
 
@@ -40,8 +33,6 @@ export async function demo(owner: PrivateKeyAccount, agent: PrivateKeyAccount, o
   let gasUsed = 0n;
   const save = (step: string) => (hash: Hex) => { state.txs[step] = hash; saveGovern(state); };
 
-  // (1) Review: the agent files a request; nothing happens until the owner approves it by signature.
-  // The direct approve path would have to wait the account's 1-day time lock; the owner's signed approval does not.
   const params = setText(o.name, VALUES.reviewed);
   const req = await sendChecked('agent requests a change', () => guard(account, agent).executeWithTimeLock(o.resolver, 0n, SET_TEXT, params, INNER_GAS, OPERATION_TYPE,
     { from: agent.address, gas: SEND.request }), account, log, save('review request'));
@@ -59,7 +50,6 @@ export async function demo(owner: PrivateKeyAccount, agent: PrivateKeyAccount, o
     ? `reviewed: the agent's request #${txId} ran after the owner signed it; ${KEY} = "${VALUES.reviewed}"`
     : `UNEXPECTED: request #${txId} did not complete` };
 
-  // (2) Allowed: inside the policy, so the agent signs and relays it itself, no human involved.
   const nonce = () => guard(account, undefined, owner.address).getSignerNonce(agent.address);
   const n0 = await nonce();
   const allowedTx = await settled(() => intent(o, agent, o.resolver, o.name, VALUES.allowed));
@@ -71,9 +61,6 @@ export async function demo(owner: PrivateKeyAccount, agent: PrivateKeyAccount, o
     ? `allowed: the account set ${KEY} = "${VALUES.allowed}" on ${o.name}`
     : `UNEXPECTED: the record does not read "${VALUES.allowed}"` };
 
-  // (3) Rejected: the same call on another resolver (the parent name's). Sent for real with a fixed gas
-  // limit so the revert is on chain; the reason comes from simulating the same call.
-  // Each signed intent carries the agent's next nonce; wait until this node has seen the last one used.
   await settled(async () => (await nonce()) > n0);
   const parent = o.name.split('.').slice(1).join('.');
   const bad: MetaTransaction = await settled(() => intent(o, agent, o.parentResolver, parent, 'changed by the agent'));

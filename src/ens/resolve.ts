@@ -1,7 +1,3 @@
-// Live ENS reads on Sepolia through the Universal Resolver, which already follows ENSv2.
-// All records of a name are read in one call (a resolver multicall wrapped in resolve()),
-// because one request per record got rate-limited on the public node and records went missing.
-// Results are cached for the life of the process.
 import {
   BaseError, createPublicClient, decodeFunctionResult, encodeFunctionData, http, namehash, parseAbi, toHex, zeroAddress,
   type Hex,
@@ -30,14 +26,12 @@ export const sepoliaClient = () => (client ??= makeClient());
 
 const cache = new Map<string, Promise<Resolved | null>>();
 
-/** Address and the given text keys of one name. Null when the name is invalid, has no resolver or no records, or the read fails. */
 export function resolveName(name: string, keys: string[]): Promise<Resolved | null> {
   const k = `${name}\n${keys.join('\n')}`;
   if (!cache.has(k)) cache.set(k, read(name, keys).catch(() => null));
   return cache.get(k)!;
 }
 
-/** The same read without the cache, for checking a record right after writing it. */
 export const resolveFresh = (name: string, keys: string[]) => read(name, keys);
 
 async function read(raw: string, keys: string[]): Promise<Resolved | null> {
@@ -55,11 +49,10 @@ async function read(raw: string, keys: string[]): Promise<Resolved | null> {
       args: [toHex(packetToBytes(name)), encodeFunctionData({ abi: resolverAbi, functionName: 'multicall', args: [calls] })],
     });
   } catch (e) {
-    if (e instanceof BaseError && e.message.includes('ResolverNotFound')) return null;  // not registered: nothing to retry
+    if (e instanceof BaseError && e.message.includes('ResolverNotFound')) return null;
     throw e;
   }
   const results = decodeFunctionResult({ abi: resolverAbi, functionName: 'multicall', data });
-  // A record the resolver does not support comes back as error bytes; it just counts as missing.
   const decode = (fn: 'addr' | 'text', x: Hex) => { try { return String(decodeFunctionResult({ abi: resolverAbi, functionName: fn, data: x })); } catch { return ''; } };
   const address = decode('addr', results[0]);
   const texts: Record<string, string> = {};

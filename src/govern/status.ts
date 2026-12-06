@@ -1,4 +1,3 @@
-// The agent reports what it just did by setting its own ENS agent-status record through the governed account.
 import { privateKeyToAccount } from 'viem/accounts';
 import { ownerAccount, settled, txUrl } from '../ens/chain.ts';
 import { delegateKey, hasDelegateKey } from '../ens/state.ts';

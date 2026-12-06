@@ -1,6 +1,3 @@
-// `myana ens delegate`: let a second key set ONE text record on ONE name, and show the
-// resolver enforcing it. The grant covers every name its resolver serves, which is why
-// the delegated name (dca.<label>.eth) has a resolver of its own.
 import { BaseError, ContractFunctionRevertedError, encodeFunctionData, keccak256, stringToHex, type Address } from 'viem';
 import { privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts';
 import { abi, dnsName, layout, pub, settled, txUrl, wallet } from './chain.ts';
@@ -9,12 +6,11 @@ import { delegateKey, loadState, saveState } from './state.ts';
 import { GAS } from './steps.ts';
 import type { Log } from './setup.ts';
 
-export const SETTER_ROLE = 1n << 4n;  // ROLE_SET_TEXT in PermissionedResolver
+export const SETTER_ROLE = 1n << 4n;
 
 export type Verdict = { tx?: string; ok: boolean; line: string };
 export type DelegateResult = { address: Address; gasUsed: bigint; grantTx?: string; allowed?: Verdict; rejected?: Verdict };
 
-/** The resolver resource for a text key: grants are per key, across every name of the resolver. */
 export const textResource = (key: string) => BigInt(keccak256(stringToHex(key)));
 
 export async function delegate(owner: PrivateKeyAccount, opts: { label?: string; address?: Address }, log: Log): Promise<DelegateResult> {
@@ -37,7 +33,6 @@ export async function delegate(owner: PrivateKeyAccount, opts: { label?: string;
     return hash;
   };
 
-  // Who gets the right: an existing address, or a throwaway key made once and kept in a 600 file.
   let target: Address, delegateAccount: PrivateKeyAccount | undefined;
   if (opts.address) target = opts.address;
   else {
@@ -47,19 +42,17 @@ export async function delegate(owner: PrivateKeyAccount, opts: { label?: string;
     log('delegate key', `${k.created ? 'created' : 'reused'} ${target} (key in the delegate file, not printed)`);
   }
 
-  // Grant only the setter for this one key, on this one resolver.
   let grantTx: string | undefined;
   const has = await pub().readContract({ address: L.ownResolver, abi, functionName: 'hasRoles', args: [textResource(key), SETTER_ROLE, target] });
   if (has) log('grant', `skip: ${target} can already set ${key} on ${name}`);
   else {
-    const setter = encodeFunctionData({ abi, functionName: 'setText', args: ['0x', key, ''] });  // only the selector and key matter
+    const setter = encodeFunctionData({ abi, functionName: 'setText', args: ['0x', key, ''] });
     grantTx = await sendFrom(owner, `grant ${key}`, { address: L.ownResolver, functionName: 'grantSetterRoles', args: [setter, target] });
     state.delegate = { address: target, grantTx }; saveState(state);
   }
   if (!delegateAccount) return { address: target, gasUsed, grantTx };
 
-  // Gas money for the demonstration, from the owner.
-  const need = 2_000_000_000_000_000n;  // 0.002 Sepolia ETH: real gas use is several times the fork's
+  const need = 2_000_000_000_000_000n;
   const bal = await pub().getBalance({ address: target });
   if (bal >= need) log('fund', `skip: delegate has ${bal} wei`);
   else {
@@ -69,13 +62,11 @@ export async function delegate(owner: PrivateKeyAccount, opts: { label?: string;
     log('fund', `${txUrl(hash)}  ${need - bal} wei for gas`);
   }
 
-  // (1) Allowed: the key it was granted.
   const allowedTx = await sendFrom(delegateAccount, `delegate sets ${key}`, { address: L.ownResolver, functionName: 'setText', args: [dnsName(name), key, 'working'] });
   const allowed: Verdict = { tx: allowedTx, ok: true, line: `allowed: the delegate set ${key} = "working" on ${name}` };
 
-  // (2) Rejected: a key it was not granted. Sent for real with a fixed gas limit so the revert is on chain.
   const forbidden = { address: L.ownResolver, abi, functionName: 'setText', args: [dnsName(name), 'agent-context', 'changed by the delegate'] } as const;
-  const hash = await wallet(delegateAccount).writeContract({ ...forbidden, gas: 500_000n } as any)  // enough that it fails on the role check, not on gas;
+  const hash = await wallet(delegateAccount).writeContract({ ...forbidden, gas: 500_000n } as any)
   const r = await pub().waitForTransactionReceipt({ hash });
   gasUsed += r.gasUsed;
   let reason = 'no reason decoded';

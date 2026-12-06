@@ -1,4 +1,3 @@
-// `myana govern`: a Bloxchain governed account the DCA agent acts through. A dry run unless --execute.
 import sdkPkg from '@bloxchain/sdk/package.json' with { type: 'json' };
 import contractsPkg from '@bloxchain/contracts/package.json' with { type: 'json' };
 import { formatEther, type Address } from 'viem';
@@ -23,7 +22,6 @@ const labelFlag = (v: Flags) => (v.label ? ` --label ${v.label}` : '');
 const eth = (wei: bigint) => `${Number(formatEther(wei)).toPrecision(3)} ETH`;
 const gas = (g: bigint) => g.toLocaleString('en-US');
 
-/** The agent key's address, without creating the key file in a read-only command. */
 function agentAddress(): Address | undefined {
   return hasDelegateKey() ? privateKeyToAccount(delegateKey().key).address : undefined;
 }
@@ -118,7 +116,6 @@ export async function govern(rest: string[], v: Flags) {
     return;
   }
 
-  // demo
   if (!(o.minted && o.registered && o.whitelisted && o.agentRole && o.ensGrant)) throw new Error('the account is not set up yet; run: myana govern setup --execute');
   console.log(`The agent ${agent.address} acts through ${o.account}\n`);
   const res = await demo(owner, agent, o, step);
