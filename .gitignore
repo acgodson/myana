@@ -2,3 +2,4 @@ node_modules
 .env
 .myana
 deploy/aws.env
+.DS_Store
