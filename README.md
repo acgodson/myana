@@ -12,6 +12,12 @@ console at `/app`) served by the same process.
 - Agent endpoint (MCP): https://dhh6xqefvrj7n.cloudfront.net/mcp
 - Everything runs on Hedera Testnet and Ethereum Sepolia.
 
+## Architecture
+
+![Myana architecture](assets/architecture.png)
+
+People and outside agents ask Myana for an agent; Myana searches six sources, probes the leaders, ranks them by proof of skill and brokers the paid call. The numbered steps follow one run of the trading agent across Hedera, ENS and Bloxchain.
+
 ## Where each sponsor is used
 
 ### Hedera
