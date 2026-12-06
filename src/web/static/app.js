@@ -2,6 +2,7 @@
 import { get } from './api.js';
 import { showAgents } from './agents.js';
 import { showBroker } from './broker.js';
+import { setupOperator } from './operator.js';
 import { showSearch } from './search.js';
 import { signedHbar } from './ui.js';
 
@@ -34,3 +35,4 @@ window.addEventListener('hashchange', route);
 window.addEventListener('myana:changed', refreshSummary);
 route();
 refreshSummary();
+setupOperator(document.getElementById('operator'));

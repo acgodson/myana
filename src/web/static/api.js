@@ -1,5 +1,6 @@
 // Calls to the console API. POSTs carry the page token; long runs arrive as server-sent events.
 const token = document.querySelector('meta[name="myana-token"]')?.content ?? '';
+const headers = extra => ({ 'content-type': 'application/json', 'x-myana-token': token, ...extra });
 
 async function json(res) {
   const body = await res.json().catch(() => ({}));
@@ -9,16 +10,16 @@ async function json(res) {
 
 export const get = path => fetch(`/api${path}`, { headers: { accept: 'application/json' } }).then(json);
 
-export const post = (path, body) => fetch(`/api${path}`, {
+export const post = (path, body, extra) => fetch(`/api${path}`, {
   method: 'POST',
-  headers: { 'content-type': 'application/json', 'x-myana-token': token },
+  headers: headers(extra),
   body: JSON.stringify(body ?? {}),
 }).then(json);
 
-export async function stream(path, body, onEvent) {
+export async function stream(path, body, onEvent, extra) {
   const res = await fetch(`/api${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'text/event-stream', 'x-myana-token': token },
+    headers: headers({ accept: 'text/event-stream', ...extra }),
     body: JSON.stringify(body ?? {}),
   });
   if (!res.ok || !res.body) return json(res);

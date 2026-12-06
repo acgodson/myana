@@ -1,5 +1,6 @@
 // Broker: quote, pay as the demo buyer agent, verify on the mirror node, call, receipt. Then the ledgers.
 import { get, post, stream } from './api.js';
+import { LOCKED_NOTE, locked, operatorHeaders } from './operator.js';
 import { state, sourceLabel } from './state.js';
 import { clear, empty, flash, gradeTag, h, hashLink, hbar, link, middle, notice, signedHbar, skeleton, tl, untrusted, when } from './ui.js';
 
@@ -139,10 +140,12 @@ function quoteBody(q) {
 }
 
 function payBody(q) {
-  const btn = h('button', { class: 'btn primary', type: 'button' }, `Pay as ${BUYER}`);
+  const shut = locked();
+  const btn = h('button', { class: 'btn primary', type: 'button', disabled: shut }, shut ? 'Operator only' : `Pay as ${BUYER}`);
   btn.addEventListener('click', () => { btn.disabled = true; pay(); });
   const bal = q.buyer?.accountId ? `${q.buyer.accountId} holds ${hbar(q.buyer.balanceHbar, 4)}` : 'buyer account not found';
-  return h('div', { class: 'row wrapit' }, btn, h('span', { class: 'small muted', text: `${hbar(q.quote.amountHbar)} on Hedera Testnet · ${bal}` }));
+  const row = h('div', { class: 'row wrapit' }, btn, h('span', { class: 'small muted', text: `${hbar(q.quote.amountHbar)} on Hedera Testnet · ${bal}` }));
+  return shut ? h('div', { class: 'stack' }, row, h('p', { class: 'small muted', text: LOCKED_NOTE })) : row;
 }
 
 async function pay() {
@@ -158,11 +161,15 @@ async function pay() {
       if (ev.key === 'result') { setStep('result', { status: 'done', text: undefined, body: untrusted(ev.result) }); return; }
       if (ev.key === 'receipt') { setStep('receipt', { status: 'done', text: undefined, body: receiptBody(ev) }); return; }
       setStep(ev.key, { status: ev.status, text: ev.text, links, lines });
-    });
+    }, operatorHeaders());
   } catch (e) { failRunning(e.message); }
   loadLedgers();
   window.dispatchEvent(new Event('myana:changed'));
 }
+
+window.addEventListener('myana:operator', () => {
+  if (current && steps.pay?.status === 'ready') { steps.pay = { ...steps.pay, body: payBody(current) }; draw(); }
+});
 
 function failRunning(message) {
   const k = Object.keys(steps).find(x => steps[x].status === 'running' || steps[x].status === 'ready') ?? 'pay';

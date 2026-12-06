@@ -1,5 +1,6 @@
 // Agents: the reference customer (ENS identity, Bloxchain permissions, Hedera money), a live run, history, and how to connect.
 import { get, stream } from './api.js';
+import { LOCKED_NOTE, locked, operatorHeaders } from './operator.js';
 import { clear, empty, flash, h, hashLink, hbar, link, middle, notice, skeleton, tl, when } from './ui.js';
 
 const ORDER = [
@@ -139,7 +140,8 @@ function renderControls() {
   const l = limits ?? { baseHbar: 1, maxHbar: 3, dailyHbar: 5, autoHbar: 2 };
   const confirm = h('div', { class: 'confirm', hidden: true });
   const dry = h('button', { class: 'btn ghost', type: 'button', onclick: () => run(false, false) }, 'Dry run');
-  const real = h('button', { class: 'btn primary', type: 'button', onclick: () => { confirm.hidden = false; real.disabled = true; confirm.querySelector('button')?.focus(); } }, 'Run for real');
+  const shut = locked();
+  const real = h('button', { class: 'btn primary', type: 'button', disabled: shut, onclick: () => { confirm.hidden = false; real.disabled = true; confirm.querySelector('button')?.focus(); } }, shut ? 'Operator only' : 'Run for real');
   clear(confirm,
     h('div', { class: 'notice' }, h('span', {}, 'This sends testnet transactions from the agent’s own account: Myana’s fee, a swap if the decision is buy, the HCS message and a Sepolia status update.')),
     h('div', { class: 'limits' },
@@ -152,6 +154,7 @@ function renderControls() {
     h('h3', { class: 'h-sec', style: { marginTop: '4px' }, text: 'Buy SAUCE with a little HBAR, or skip' }),
     h('p', { class: 'small muted', style: { marginTop: '6px' }, text: 'Runs the same code as ./bin/myana defi. A dry run spends nothing; the price lookup is a free preview.' }),
     h('div', { class: 'row', style: { marginTop: '16px' } }, dry, real),
+    shut ? h('p', { class: 'small muted', style: { marginTop: '10px' }, text: LOCKED_NOTE }) : null,
     confirm,
     runNote);
 }
@@ -171,7 +174,7 @@ async function run(execute, approve) {
       else if (ev.type === 'approval') { needsApproval = true; approval(ev); }
       else if (ev.type === 'done') note(doneNote(ev));
       else if (ev.type === 'error') note(notice(`Stopped: ${ev.message}`));
-    });
+    }, execute ? operatorHeaders() : undefined);
   } catch (e) { note(notice(`Stopped: ${e.message}`)); }
   running = false;
   if (!needsApproval) renderControls();
@@ -194,6 +197,8 @@ function approval(ev) {
   const cancel = h('button', { class: 'btn ghost', type: 'button', onclick: () => renderControls() }, 'Not now');
   note(h('div', { class: 'stack' }, notice(ev.text), h('div', { class: 'row' }, btn, cancel)));
 }
+
+window.addEventListener('myana:operator', () => { if (controls && !running && !needsApproval) renderControls(); });
 
 async function loadHistory() {
   if (!historyBox.childElementCount) clear(historyBox, h('div', { class: 'card card-pad' }, skeleton(3)));

@@ -38,6 +38,8 @@ ul,ol{margin:0;padding:0;list-style:none}
 .live-v{font-weight:500;font-variant-numeric:tabular-nums}
 .netb{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--surface)}
 .netb::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.op{position:relative}
+.op-pop{position:absolute;right:0;top:calc(100% + 10px);width:300px;padding:18px;display:flex;flex-direction:column;gap:12px}
 
 main.wrap{padding-top:48px;padding-bottom:96px;min-height:70vh}
 .screen{animation:fade .2s var(--ease)}
@@ -74,8 +76,8 @@ main.wrap{padding-top:48px;padding-bottom:96px;min-height:70vh}
 .btn.link{min-height:0;padding:0;border:0;background:none;color:var(--green-ink);font-weight:500;text-decoration:underline;text-underline-offset:4px}
 .field{display:flex;flex-direction:column;gap:6px}
 .field label,.label{font-size:13px;font-weight:600;color:var(--ink)}
-input[type=text],textarea,select{font:15px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 14px;min-height:44px;width:100%}
-input[type=text]:focus,textarea:focus,select:focus{outline:3px solid var(--green);outline-offset:0;border-color:transparent}
+input[type=text],input[type=password],textarea,select{font:15px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 14px;min-height:44px;width:100%}
+input[type=text]:focus,input[type=password]:focus,textarea:focus,select:focus{outline:3px solid var(--green);outline-offset:0;border-color:transparent}
 textarea{font-family:var(--mono);font-size:13px;line-height:1.55;resize:vertical;min-height:130px}
 
 /* tags and evidence markers */
