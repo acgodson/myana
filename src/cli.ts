@@ -3,12 +3,12 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { GRADE_WEIGHT, WEIGHTS } from './core/rank.ts';
-import { hashResult, ledger } from './core/receipts.ts';
+import { ledger } from './core/receipts.ts';
 import { parseBudget, parseRequest } from './core/request.ts';
 import type { Offer, Protocol, Scored } from './core/types.ts';
+import { callAgent } from './call.ts';
 import { search } from './pipeline.ts';
 import { probeOffer } from './probe/index.ts';
-import { callMcpTool } from './probe/mcp.ts';
 import { CHAINS, buildIndex, endpointsOf, indexFile } from './sources/erc8004.ts';
 import { allSources, pickSources } from './sources/index.ts';
 
@@ -135,21 +135,10 @@ async function main() {
   if (cmd === 'call') {
     const [ref, tool, json = '{}'] = rest;
     if (!ref || !tool) throw new Error(`usage: myana call <n|id> <tool> '<json args>'`);
-    const o = pick(ref).offer;
-    if (!o.endpoints.mcp) throw new Error(`${o.name} has no MCP endpoint; only MCP calls are supported so far`);
     const task: string = JSON.parse(readFileSync(lastFile, 'utf8')).request.task;
-    const t0 = performance.now();
-    const book = ledger();
-    try {
-      const result = await callMcpTool(o.endpoints.mcp, tool, JSON.parse(json));
-      const failed = result.isError === true;
-      const receipt = book.add({ providerId: o.id, task, action: `mcp:${tool}`, outcome: failed ? 'failed' : 'completed', resultHash: hashResult(result), ms: Math.round(performance.now() - t0) });
-      for (const c of result.content ?? []) if (c.text) console.log(c.text);
-      console.log(dim(`\nreceipt ${receipt.id} · ${receipt.outcome} · ${receipt.ms}ms · not anchored yet`));
-    } catch (e) {
-      const receipt = book.add({ providerId: o.id, task, action: `mcp:${tool}`, outcome: 'failed', ms: Math.round(performance.now() - t0) });
-      throw new Error(`${(e as Error).message} (receipt ${receipt.id})`);
-    }
+    const { result, receipt } = await callAgent(pick(ref).offer, tool, JSON.parse(json), task);
+    for (const c of result.content ?? []) if (c.text) console.log(c.text);
+    console.log(dim(`\nreceipt ${receipt.id} · ${receipt.outcome} · ${receipt.ms}ms · not anchored yet`));
     return;
   }
 
