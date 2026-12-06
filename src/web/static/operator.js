@@ -5,7 +5,7 @@ import { clear, h, notice } from './ui.js';
 const KEY = 'myana-operator';
 let required = false;
 
-export const LOCKED_NOTE = 'This spends from Myana’s testnet keys. Visitors can search, inspect, get quotes and dry-run; outside agents pay their own quotes over MCP.';
+export const LOCKED_NOTE = 'Only the operator can run this. You can still search, get quotes and dry-run.';
 export const locked = () => required && !sessionStorage.getItem(KEY);
 export const operatorHeaders = () => (sessionStorage.getItem(KEY) ? { 'x-myana-operator': sessionStorage.getItem(KEY) } : {});
 
@@ -30,7 +30,7 @@ function render(slot) {
   const unlock = h('button', { class: 'btn primary small', type: 'submit' }, 'Unlock');
   const pop = h('form', { class: 'op-pop card', hidden: true },
     h('div', { class: 'field' }, h('label', { for: 'op-pass', text: 'Operator password' }), input),
-    h('p', { class: 'small muted', text: 'Unlocks the buttons that spend from Myana’s own testnet keys, for this tab only.' }),
+    h('p', { class: 'small muted', text: 'Unlocks paid actions for this tab.' }),
     err, unlock);
   const toggle = h('button', { class: 'btn ghost small', type: 'button', 'aria-expanded': 'false', 'aria-haspopup': 'dialog' }, 'Operator');
   const show = open => {

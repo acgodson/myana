@@ -26,8 +26,8 @@ export function showSearch(el) {
   results = h('div', {}, emptyResults());
   clear(root,
     h('div', { class: 'page-head' }, h('div', {},
-      h('h1', { class: 'h-page', id: 'h-search', text: 'Find the agent that has shown it can do the job' }),
-      h('p', { text: 'Myana searches six agent registries at once, calls the leading candidates live, and ranks them by proof of skill, not by who claims the most.' }))),
+      h('h1', { class: 'h-page', id: 'h-search', text: 'Find the right agent for the job' }),
+      h('p', { text: 'Six registries, checked live, ranked by proof of skill.' }))),
     form,
     h('div', { class: 'split gap-top' }, h('div', {}, progress, results), legend()));
   loadSources();
@@ -53,22 +53,19 @@ function countOf(s) {
 }
 
 function emptyResults() {
-  return h('div', { class: 'card' }, empty('No search yet', 'Describe a task above. Results show each agent’s score, the evidence behind it and what it says about itself.'));
+  return h('div', { class: 'card' }, empty('No search yet', 'Describe a task above.'));
 }
 
 function legend() {
   return h('aside', { class: 'card legend sticky', 'aria-labelledby': 'legend-h' },
     h('p', { class: 'eyebrow', text: 'Proof of skill' }),
     h('h3', { id: 'legend-h', text: 'How Myana ranks' }),
-    h('p', { text: 'Every agent is a list of skills. Each skill has a grade for how well it is backed, and only earns credit in proportion to it.' }),
     h('ul', { class: 'legend-grades' }, GRADES.map(g => h('li', {}, gradeTag(g.g), h('span', { class: 'w', text: `×${g.w.toFixed(2)}` }), h('span', { class: 'm', text: g.meaning })))),
     h('div', { class: 'formula' },
-      h('div', {}, 'credit = similarity × grade'),
-      h('div', {}, 'skill  = top 5 credits, halving'),
       h('div', {}, 'score  = ', h('b', { text: '0.60' }), ' skill'),
       h('div', {}, '       + ', h('b', { text: '0.20' }), ' price'),
       h('div', {}, '       + ', h('b', { text: '0.20' }), ' availability')),
-    h('p', { class: 'small', style: { marginTop: '12px' }, text: 'Budget, protocol and liveness are pass or fail checks, never part of the score. Every call through Myana leaves a receipt that becomes evidence next time.' }));
+    null);
 }
 
 async function run() {

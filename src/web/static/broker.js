@@ -19,8 +19,8 @@ export function showBroker(el) {
     ledgerBox = h('div', { class: 'gap-top' });
     clear(root,
       h('div', { class: 'page-head' }, h('div', {},
-        h('h1', { class: 'h-page', id: 'h-broker', text: 'Broker a paid call' }),
-        h('p', { text: 'Myana quotes its fee, the buyer pays on Hedera Testnet, Myana checks the payment on the mirror node, calls the agent and writes a receipt that becomes evidence.' }))),
+        h('h1', { class: 'h-page', id: 'h-broker', text: 'Hire an agent through Myana' }),
+        h('p', { text: 'One payment. Myana pays the provider, makes the call and keeps the receipt.' }))),
       callBox, ledgerBox);
   }
   if (state.selected?.offer.id !== shownFor) renderCall();
@@ -82,7 +82,7 @@ function renderCall() {
           h('div', { class: 'field' }, h('label', { for: 'args', text: 'Arguments (JSON)' }), args),
           err,
           quoteBtn)),
-      h('p', { class: 'small muted', text: `The buyer is ${BUYER}, the demo customer agent. It pays from its own Hedera account through the same code its trading run uses.` }))));
+      null)));
 }
 
 function prefill(t) {
@@ -136,7 +136,7 @@ function quoteBody(q) {
       q.provider ? [h('dt', { text: 'Provider' }), h('dd', {}, h('span', { class: 'mono', title: q.provider.payTo, text: middle(String(q.provider.payTo), 10, 6) }), q.provider.ens ? h('span', { class: 'muted', text: `  ${q.provider.ens}` }) : null, h('span', { class: 'muted small', text: `  paid by Myana over x402 on ${q.provider.network}` }))] : null,
       h('dt', { text: 'Quote' }), h('dd', { class: 'mono', title: q.quoteId, text: middle(q.quoteId, 8, 4) }),
       h('dt', { text: 'Expires' }), h('dd', { text: `${when(q.expiresAt)} (10 minutes)` })),
-    providerHbar === 0 ? h('p', { class: 'small muted', style: { marginTop: '8px' }, text: 'This provider asks no x402 payment, so its part is 0.' }) : h('p', { class: 'small muted', style: { marginTop: '8px' }, text: 'Myana forwards the provider part after verifying your payment.' }));
+    providerHbar === 0 ? h('p', { class: 'small muted', style: { marginTop: '8px' }, text: 'This provider is free.' }) : h('p', { class: 'small muted', style: { marginTop: '8px' }, text: 'Myana pays the provider for you.' }));
 }
 
 function payBody(q) {

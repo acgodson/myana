@@ -27,8 +27,8 @@ export function showAgents(el) {
     connectBox = h('div', { class: 'gap-top' });
     clear(root,
       h('div', { class: 'page-head' }, h('div', {},
-        h('h1', { class: 'h-page', id: 'h-agents', text: 'The customer side' }),
-        h('p', { text: 'dca.myana-agents.eth is a real customer of Myana. One key gives it a public identity on ENS, permissions it cannot exceed on Bloxchain, and its own money on Hedera.' }))),
+        h('h1', { class: 'h-page', id: 'h-agents', text: 'A trading agent that hires other agents' }),
+        h('p', { text: 'Named on ENS. Limited by Bloxchain. Paid from Hedera.' }))),
       customerBox, runBox, historyBox, connectBox);
     renderRun();
     renderConnect();
@@ -143,7 +143,7 @@ function renderControls() {
   const shut = locked();
   const real = h('button', { class: 'btn primary', type: 'button', disabled: shut, onclick: () => { confirm.hidden = false; real.disabled = true; confirm.querySelector('button')?.focus(); } }, shut ? 'Operator only' : 'Run for real');
   clear(confirm,
-    h('div', { class: 'notice' }, h('span', {}, 'This sends testnet transactions from the agent’s own account: Myana’s fee, a swap if the decision is buy, the HCS message and a Sepolia status update.')),
+    h('div', { class: 'notice' }, h('span', {}, 'The agent will spend from its own testnet account.')),
     h('div', { class: 'limits' },
       [['Base', l.baseHbar], ['Per trade', l.maxHbar], ['Daily', l.dailyHbar], ['Auto-approve', l.autoHbar]].map(([k, v]) => h('div', {}, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: `${v} HBAR` })))),
     h('div', { class: 'row' },
@@ -151,8 +151,7 @@ function renderControls() {
       h('button', { class: 'btn ghost', type: 'button', onclick: () => { confirm.hidden = true; real.disabled = false; } }, 'Cancel')));
   clear(controls,
     h('p', { class: 'eyebrow', text: 'DCA agent' }),
-    h('h3', { class: 'h-sec', style: { marginTop: '4px' }, text: 'Buy SAUCE with a little HBAR, or skip' }),
-    h('p', { class: 'small muted', style: { marginTop: '6px' }, text: 'Runs the same code as ./bin/myana defi. A dry run spends nothing; the price lookup is a free preview.' }),
+    h('h3', { class: 'h-sec', style: { marginTop: '4px' }, text: 'Buy SAUCE with HBAR, or skip' }),
     h('div', { class: 'row', style: { marginTop: '16px' } }, dry, real),
     shut ? h('p', { class: 'small muted', style: { marginTop: '10px' }, text: LOCKED_NOTE }) : null,
     confirm,
@@ -207,7 +206,7 @@ async function loadHistory() {
     clear(historyBox,
       h('h2', { class: 'h-sec', style: { marginBottom: '14px' }, text: 'Decision history' }),
       h('div', { class: 'card table-card' }, rows.length ? h('div', { class: 'table-scroll' }, h('table', {},
-        h('thead', {}, h('tr', {}, h('th', { text: 'Decision' }), h('th', { text: 'When' }), h('th', { text: 'Status' }), h('th', { text: 'Action' }), h('th', { text: 'Why (last rule)' }), h('th', { text: 'Swap' }), h('th', { text: 'Anchored' }))),
+        h('thead', {}, h('tr', {}, h('th', { text: 'Decision' }), h('th', { text: 'When' }), h('th', { text: 'Status' }), h('th', { text: 'Action' }), h('th', { text: 'Why' }), h('th', { text: 'Swap' }), h('th', { text: 'Anchored' }))),
         h('tbody', {}, rows.map(r => h('tr', {},
           h('td', { class: 'mono small', text: r.id }),
           h('td', { class: 'num small', text: when(r.at) }),
@@ -219,27 +218,26 @@ async function loadHistory() {
   } catch (e) { clear(historyBox, notice(`Could not read the decisions log: ${e.message}`)); }
 }
 
+const TOOL_NOTE = { find_agents: 'search and rank', inspect_agent: 'see the evidence', call_agent: 'quote, pay, call' };
+
 async function renderConnect() {
   let m;
   try { m = await get('/mcp'); } catch (e) { clear(connectBox, notice(`Could not read the MCP details: ${e.message}`)); return; }
-  const stdio = `{ "mcpServers": { "myana": ${JSON.stringify(m.stdio).replace(/,/g, ', ').replace(/:/g, ': ')} } }`;
   clear(connectBox, h('div', { class: 'grid-2' },
     h('article', { class: 'card card-pad' },
       h('p', { class: 'eyebrow', text: 'Bring your own agent' }),
-      h('h3', { class: 'h-sec', style: { marginTop: '4px' }, text: 'Use Myana from any MCP client' }),
-      h('div', { class: 'field', style: { marginTop: '16px' } }, h('span', { class: 'label', text: 'Streamable HTTP endpoint' }), h('div', { class: 'snippet', text: m.url })),
-      h('div', { class: 'field', style: { marginTop: '12px' } }, h('span', { class: 'label', text: 'stdio config' }), h('div', { class: 'snippet', text: stdio })),
+      h('h3', { class: 'h-sec', style: { marginTop: '4px' }, text: 'Connect your agent to Myana' }),
+      h('div', { class: 'field', style: { marginTop: '16px' } }, h('span', { class: 'label', text: 'Endpoint' }), h('div', { class: 'snippet', text: m.url })),
       h('div', { class: 'field', style: { marginTop: '16px' } }, h('span', { class: 'label', text: 'Tools' }),
-        h('ul', { class: 'stack small', style: { gap: '6px' } }, m.tools.map(t => h('li', {}, h('span', { class: 'mono', style: { fontWeight: '600' }, text: t.name }), h('span', { class: 'muted', text: `  ${t.description}` }))))),
-      h('div', { class: 'field', style: { marginTop: '16px' } }, h('span', { class: 'label', text: 'Paying for a call' }),
+        h('ul', { class: 'stack small', style: { gap: '6px' } }, m.tools.map(t => h('li', {}, h('span', { class: 'mono', style: { fontWeight: '600' }, text: t.name }), h('span', { class: 'muted', text: `  ${TOOL_NOTE[t.name] ?? ''}` }))))),
+      h('div', { class: 'field', style: { marginTop: '16px' } }, h('span', { class: 'label', text: 'How a paid call works' }),
         h('ol', { class: 'steps-4' },
-          h('li', { text: 'find_agents, then call_agent without payment: you get a quote.' }),
-          h('li', { text: 'Send amountHbar to payTo.evmAddress on Hedera Testnet.' }),
-          h('li', { text: 'call_agent again with payment { quoteId, tx }.' }),
-          h('li', { text: 'Myana verifies, calls, and returns the answer and a receipt.' }))),
-      h('p', { class: 'small muted', style: { marginTop: '16px' } }, 'A small buyer agent to copy: ', h('span', { class: 'mono', text: 'examples/buyer-agent' }))),
+          h('li', { text: 'Ask for a call and get a quote.' }),
+          h('li', { text: 'Pay the quote in HBAR.' }),
+          h('li', { text: 'Send the payment reference.' }),
+          h('li', { text: 'Get the answer and a receipt.' })))),
     h('article', { class: 'card card-pad muted-card' },
-      h('p', { class: 'eyebrow', text: 'Next' }),
+      h('p', { class: 'eyebrow', text: 'Coming soon' }),
       h('h3', { class: 'h-sec', style: { marginTop: '4px' }, text: 'Deploy your own agent' }),
-      h('p', { class: 'muted', style: { marginTop: '8px' }, text: 'Give your agent the same three parts as dca: an ENS name, a governed account that limits its key, and a Hedera account that pays. Not built yet.' }))));
+      h('p', { class: 'muted', style: { marginTop: '8px' }, text: 'Connect a wallet and launch an agent with its own ENS name, spending limits and Hedera account.' }))));
 }
