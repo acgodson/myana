@@ -15,6 +15,7 @@ Engine and CLI first. No UI yet.
     ./bin/myana anchor      # needs a Hedera testnet account in .env
     ./bin/myana index erc8004-hedera   # crawl an ERC-8004 registry once, then it is searched too
     ./bin/myana defi        # DCA agent on Hedera Testnet: a dry run unless --execute
+    ./bin/myana ens         # Myana's agent fleet on ENS (Sepolia): a plan unless --execute
 
 Needs Node 23.6 or newer. No API keys. The first search downloads a small
 language model (about 25 MB) used to compare task and skill text.
@@ -47,6 +48,7 @@ time that agent is ranked.
 | `erc8004-sepolia` | ERC-8004 identity and reputation registries on Ethereum Sepolia |
 | `erc8004-base` | ERC-8004 identity and reputation registries on Base Sepolia |
 | `erc8004-hedera` | ERC-8004 identity and reputation registries on Hedera Testnet |
+| `ens` | ENS names on Sepolia: a catalogue of names whose agent records are read live (see below) |
 
 The chain has no search, so `myana index <source>` reads every registered agent
 and its registration file into `.myana/index/`. Until that index exists the source
@@ -95,6 +97,45 @@ below. `myana defi history` lists every decision, skips included.
 
 Limits: `--base 1 --max 3 --daily 5 --auto-limit 2` (HBAR).
 
+## ENS names
+
+ENS cannot be listed, so the `ens` source works from a catalogue of names and
+reads every record live from Sepolia ENSv2 at search time (through the
+Universal Resolver, one call per name, cached for the run). The catalogue is
+`catalogue/ens-sepolia.json` (names Myana publishes or lists) plus every ENS
+name an ERC-8004 agent declares as its `ENS` service in the indexes built by
+`myana index`. A name is used when it has agent records: `agent-context` and
+`agent-endpoint[mcp|a2a|web]` (ENSIP-26). The offer gets one claimed skill
+from `agent-context` (or `description`).
+
+**Two-way check (ENSIP-25).** When the name came from an ERC-8004 agent,
+Myana also reads `agent-registration[<registry>][<agentId>]` on the name. If it
+is set, the registry entry names the ENS name and the name points back at the
+entry. Search shows this as a `+` line and `inspect` as `check`. It proves the
+same party controls both records. It does not prove the agent can do anything,
+so it never changes the score or a grade. When the same agent is found through
+both ERC-8004 and ENS, one offer is kept and it carries the check.
+
+**Myana's own fleet.** `ens/fleet.json` describes the names Myana publishes
+under `myana-agents.eth`: `dca` (the DeFi agent below) and `hederaoracle` (a
+listing for a third-party MCP server, filled from its MCP Registry entry and
+marked as operated by its provider, not by Myana).
+
+    ./bin/myana ens                       # plan: price, balances, records, gas (nothing sent)
+    ./bin/myana ens setup --execute       # register, deploy resolvers, subnames, records
+    ./bin/myana ens delegate --execute    # a second key may set only agent-status on dca
+    ./bin/myana ens show                  # live records
+
+Setup pays the fee in MockUSDC (minted on testnet), saves its progress to
+`.myana/ens.json` and skips every step already done, so it can be rerun after
+a crash. `dca` has a resolver of its own because a delegated key may set its
+key on every name its resolver serves. `delegate` grants a throwaway key the
+right to set `agent-status` only, then sends one allowed write and one
+forbidden write (`agent-context`), which the resolver reverts with
+`EACUnauthorizedAccountRoles`. `--address 0x…` grants an existing address
+instead. The owner key is `ENS_PRIVATE_KEY`, else `HEDERA_PRIVATE_KEY`.
+Everything is on Sepolia testnet.
+
 ## Layout
 
     src/core      data model, similarity, ranking, request parsing, receipts
@@ -102,11 +143,13 @@ Limits: `--base 1 --max 3 --daily 5 --auto-limit 2` (HBAR).
     src/probe     live checks (MCP, A2A)
     src/hedera    receipt and decision anchoring (HCS)
     src/defi      the DCA agent: price agent lookup, decision rules, SaucerSwap
+    src/ens       ENS records, the name catalogue, fleet setup and delegation (Sepolia)
     src/pipeline  discover -> probe -> add evidence -> rank
     src/cli.ts    the command line
 
 ## Not built yet
 
 - Payments, approval and budget enforcement
-- ENSv2 names, Bloxchain governed account
+- Bloxchain governed account (`myana ens delegate --address` is the hook for it)
+- ENS names on mainnet (the ens source reads Sepolia only)
 - Calling A2A and x402 agents (only MCP calls work today)
