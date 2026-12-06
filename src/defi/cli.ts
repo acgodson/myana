@@ -4,6 +4,7 @@ import { decisions } from './decisions.ts';
 import { cannotPay, execute, logSkip, plan, type Plan } from './agent.ts';
 import { feeHbar } from '../pay/quote.ts';
 import { PRICE_TASK } from './price.ts';
+import { RISK_TASK } from './risk.ts';
 import { ORACLE, PAIR, txUrl } from './saucerswap.ts';
 
 type Flags = { base?: string; max?: string; daily?: string; 'auto-limit'?: string; execute?: boolean; approve?: boolean; json?: boolean };
@@ -41,6 +42,14 @@ function printPlan(p: Plan, limits: Limits) {
   const paid = p.price.attempts.filter(a => a.paid);
   if (paid.length) for (const a of paid) row('Fee', `${a.paid!.amountHbar} HBAR paid to Myana by the agent (${a.paid!.payer}) for ${a.tool} ${a.paid!.hashscan}`);
   else row('Fee', `fee ${feeHbar()} HBAR would be paid on --execute ${dim("(by the agent to Myana, from the agent's own account; this lookup was a free preview)")}`);
+  const rk = p.risk, k = rk.found;
+  if (k) {
+    row('Risk check', `${k.agent} ${dim(`(tool ${k.tool}, found by myana search "${RISK_TASK}")`)} on SAUCE ${k.token}: ${bold(k.verdict ?? 'no verdict')}${k.unsafe ? ' (reported unsafe to hold)' : ''}`);
+    for (const x of k.reasons) console.log(dim(`            - ${x}`));
+    if (k.paid) row('Risk fee', `${k.paid.amountHbar} HBAR paid to Myana by the agent (${k.paid.payer}) ${k.paid.hashscan}`);
+    if (k.provider) row('Provider', `Myana paid ${k.agent} ${k.provider.hbar} HBAR (${k.provider.payTo}) over x402 ${k.provider.hashscan}`);
+    if (rk.note) console.log(dim(`            ${rk.note}`));
+  } else row('Risk check', `${rk.agent ? `${rk.agent} · ${rk.tool}: ` : ''}${rk.note ?? 'not done'}${rk.quote ? '' : '; the trade does not wait for it'}`);
   row('Oracle', `Chainlink HBAR/USD $${p.oracle.priceUsd} · ${Math.round(p.oracle.ageSec / 60)} min old ${dim(ORACLE)}`);
   row('Pool', `SaucerSwap V1 HBAR/SAUCE · ${n(p.pool.reserveHbar, 0)} HBAR / ${n(p.pool.reserveSauce, 0)} SAUCE · 1 HBAR ~ ${n(p.pool.reserveSauce / p.pool.reserveHbar, 2)} SAUCE ${dim(PAIR)}`);
   const a = p.account;
@@ -76,7 +85,7 @@ export async function defi(rest: string[], v: Flags) {
   if (rest.length) throw new Error(`usage: myana defi [history] [--execute] [--approve]`);
 
   const limits = limitsFrom(v);
-  if (!v.json) console.log(dim(`Reading live data: searching for a price agent${v.execute ? ' (the agent pays Myana a fee for the lookup)' : ''}, the oracle and the pool…\n`));
+  if (!v.json) console.log(dim(`Reading live data: searching for a price agent and a token risk-check agent${v.execute ? ' (the agent pays Myana for both)' : ''}, the oracle and the pool…\n`));
   if (v.execute) {
     const why = await cannotPay();
     if (why) { row('Refused', why); process.exitCode = 1; return; }

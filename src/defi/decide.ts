@@ -11,6 +11,7 @@ export type Inputs = {
   reserveHbar: number;      // pool reserves, whole tokens
   reserveSauce: number;
   spentTodayHbar: number;   // already swapped today (UTC), from the decisions log
+  risk?: { agent: string; verdict?: string; reasons: string[]; unsafe: boolean };
 };
 
 export type Limits = { baseHbar: number; maxHbar: number; dailyHbar: number; autoHbar: number };
@@ -46,6 +47,12 @@ export function decide(x: Inputs, limits: Limits = DEFAULT_LIMITS, proposal?: Mo
   const gap = Math.abs(x.agentPriceUsd - x.oraclePriceUsd) / x.oraclePriceUsd;
   if (gap > MAX_PRICE_GAP) return skip(reasons, `agent price $${x.agentPriceUsd} and oracle price $${x.oraclePriceUsd} differ by ${r(gap * 100, 2)}%, more than ${MAX_PRICE_GAP * 100}%: the data cannot be trusted`);
   reasons.push(`agent price $${x.agentPriceUsd} agrees with the oracle within ${r(gap * 100, 2)}% (limit ${MAX_PRICE_GAP * 100}%)`);
+
+  if (x.risk) {
+    const said = `risk check by ${x.risk.agent}: ${x.risk.verdict ?? 'no verdict'}${x.risk.reasons.length ? ` (${x.risk.reasons.join(' ')})` : ''}`;
+    if (x.risk.unsafe) return skip(reasons, `${said}: the token is reported unsafe to hold`);
+    reasons.push(said);
+  }
 
   let size: number;
   if (proposal) {

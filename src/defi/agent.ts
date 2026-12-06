@@ -4,14 +4,17 @@ import { decide, type Decision, type Inputs, type Limits } from './decide.ts';
 import { decisions, type DecisionRecord } from './decisions.ts';
 import { findPriceAgent, PRICE_TASK, type Caller, type PriceLookup } from './price.ts';
 import { propose, type Proposal } from './model.ts';
+import { riskCheck, type RiskCheck } from './risk.ts';
 import * as ss from './saucerswap.ts';
 import { agentAccount, agentWallet, fundCommand, payQuote, type AgentAccount } from '../pay/agent.ts';
 import { feeHbar, quote } from '../pay/quote.ts';
+import { maxProviderHbar } from '../pay/x402.ts';
 import { settle } from '../pay/settle.ts';
 
 export type Account = AgentAccount;
 export type Plan = {
   price: PriceLookup;
+  risk: RiskCheck;
   oracle: Awaited<ReturnType<typeof ss.readOracle>>;
   pool: Awaited<ReturnType<typeof ss.readPool>>;
   inputs: Inputs;
@@ -44,8 +47,8 @@ const paidCall: Caller = async (o, tool, completed) => {
 export async function cannotPay(): Promise<string | undefined> {
   const a = await agentAccount();
   if (!a) return `the agent has no Hedera account yet. Fund it first: ${fundCommand()}`;
-  const need = feeHbar() + 0.5;
-  if (a.balanceHbar < need) return `the agent's account ${a.accountId} has ${a.balanceHbar} HBAR, below the ${need} HBAR needed to pay the fee. Fund it: ${fundCommand()}`;
+  const need = 2 * feeHbar() + maxProviderHbar() + 0.5;
+  if (a.balanceHbar < need) return `the agent's account ${a.accountId} has ${a.balanceHbar} HBAR, below the ${need} HBAR needed to pay for its lookups. Fund it: ${fundCommand()}`;
   return undefined;
 }
 
@@ -58,15 +61,18 @@ async function again<T>(read: () => Promise<T>): Promise<T> {
 
 export async function plan(limits: Limits, paid = false): Promise<Plan> {
   const [price, oracle, pool, gas] = await Promise.all([findPriceAgent(paid ? paidCall : undefined), again(ss.readOracle), again(ss.readPool), again(ss.maxGasHbar)]);
+  const risk = await riskCheck(ss.SAUCE_ID, paid);
+  const r = risk.found;
   const inputs: Inputs = {
     agentPriceUsd: price.found?.priceUsd, change24h: price.found?.change24h,
     oraclePriceUsd: oracle.priceUsd, oracleAgeSec: oracle.ageSec,
     reserveHbar: pool.reserveHbar, reserveSauce: pool.reserveSauce,
     spentTodayHbar: decisions().spentToday(),
+    ...(r ? { risk: { agent: r.agent, verdict: r.verdict, reasons: r.reasons, unsafe: r.unsafe } } : {}),
   };
   const { proposal, note } = await propose(inputs, limits);
   const decision = decide(inputs, limits, proposal);
-  const p: Plan = { price, oracle, pool, inputs, proposal, modelNote: note, decision, maxGasHbar: gas };
+  const p: Plan = { price, risk, oracle, pool, inputs, proposal, modelNote: note, decision, maxGasHbar: gas };
   try { p.account = await readAccount(); } catch (e) { p.accountError = firstLine(e); }
   if (decision.action !== 'buy') return p;
 
