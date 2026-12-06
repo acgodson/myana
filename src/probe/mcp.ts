@@ -3,10 +3,22 @@
 
 export type McpTool = { name: string; description?: string; inputSchema?: unknown };
 export type McpProbe = { ok: boolean; latencyMs: number; server?: string; tools: McpTool[]; error?: string };
+export type McpResult = { content?: { type: string; text?: string }[]; isError?: boolean; structuredContent?: unknown };
+export type Pay = (asked: PaymentRequired) => Promise<string>;
+
+export class PaymentRequired extends Error {
+  header: string | null;
+  body: string;
+  constructor(header: string | null, body: string) {
+    super('HTTP 402: the provider asks for payment');
+    this.header = header;
+    this.body = body;
+  }
+}
 
 const PROTOCOL = '2025-06-18';
 
-async function rpc(url: string, body: object, session: string | undefined, timeoutMs: number) {
+async function rpc(url: string, body: object, session: string | undefined, timeoutMs: number, extra: Record<string, string> = {}) {
   const res = await fetch(url, {
     method: 'POST',
     headers: {
@@ -14,13 +26,16 @@ async function rpc(url: string, body: object, session: string | undefined, timeo
       accept: 'application/json, text/event-stream',
       'mcp-protocol-version': PROTOCOL,
       ...(session ? { 'mcp-session-id': session } : {}),
+      ...extra,
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
   const sid = res.headers.get('mcp-session-id') ?? session;
+  if (res.status === 402) throw new PaymentRequired(res.headers.get('payment-required'), await res.text().catch(() => ''));
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  if (!('id' in body)) { await res.body?.cancel(); return { sid, msg: undefined }; }
+  const settlement = res.headers.get('payment-response') ?? undefined;
+  if (!('id' in body)) { await res.body?.cancel(); return { sid, msg: undefined, settlement }; }
   const wantId = (body as { id: number }).id;
   let msg: any;
   if ((res.headers.get('content-type') ?? '').includes('text/event-stream')) {
@@ -48,7 +63,7 @@ async function rpc(url: string, body: object, session: string | undefined, timeo
   }
   if (!msg) throw new Error('no JSON-RPC response');
   if (msg.error) throw new Error(msg.error.message ?? 'JSON-RPC error');
-  return { sid, msg };
+  return { sid, msg, settlement };
 }
 
 async function open(url: string, timeoutMs: number) {
@@ -73,7 +88,19 @@ export async function probeMcp(url: string, timeoutMs = 8000): Promise<McpProbe>
 }
 
 export async function callMcpTool(url: string, name: string, args: object, timeoutMs = 30000) {
+  return (await callMcpPaid(url, name, args, undefined, timeoutMs)).result;
+}
+
+export async function callMcpPaid(url: string, name: string, args: object, pay?: Pay, timeoutMs = 30000) {
   const { sid } = await open(url, timeoutMs);
-  const res = await rpc(url, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name, arguments: args } }, sid, timeoutMs);
-  return res.msg.result as { content?: { type: string; text?: string }[]; isError?: boolean; structuredContent?: unknown };
+  const call = { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name, arguments: args } };
+  try {
+    const res = await rpc(url, call, sid, timeoutMs);
+    return { result: res.msg.result as McpResult, settlement: res.settlement };
+  } catch (e) {
+    if (!(e instanceof PaymentRequired) || !pay) throw e;
+    const signature = await pay(e);
+    const res = await rpc(url, call, sid, timeoutMs, { 'payment-signature': signature });
+    return { result: res.msg.result as McpResult, settlement: res.settlement };
+  }
 }
