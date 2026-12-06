@@ -1,4 +1,3 @@
-// What the screens share: the last search and the agent picked for a brokered call.
 export const state = {
   sources: [],
   search: undefined,

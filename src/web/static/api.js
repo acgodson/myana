@@ -1,4 +1,3 @@
-// Calls to the console API. POSTs carry the page token; long runs arrive as server-sent events.
 const token = document.querySelector('meta[name="myana-token"]')?.content ?? '';
 const headers = extra => ({ 'content-type': 'application/json', 'x-myana-token': token, ...extra });
 

@@ -1,4 +1,3 @@
-/* myana console: the landing page's tokens and components, in a calm working layout */
 :root{color-scheme:light;
 --bg:#F8F7F2;--ink:#1C211F;--muted:#69706A;--card:#FFFFFF;--surface:#EDEDE5;--line:rgb(105 112 106/.24);
 --green:#1F7757;--green-ink:var(--green);--on-green:#F8F7F2;--mint:#DAEEE2;--amber:#C48939;
@@ -24,7 +23,6 @@ ul,ol{margin:0;padding:0;list-style:none}
 [hidden]{display:none!important}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px);box-sizing:content-box}
 
-/* nav, as on the landing page */
 .topnav{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
 .topnav-row{display:flex;align-items:center;gap:32px;height:64px}
 .mark{font:600 26px/1 var(--sans);letter-spacing:-.045em;text-decoration:none;color:var(--ink)}
@@ -45,7 +43,6 @@ main.wrap{padding-top:48px;padding-bottom:96px;min-height:70vh}
 .screen{animation:fade .2s var(--ease)}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 
-/* type */
 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .h-page{font:400 44px/1.05 var(--serif);letter-spacing:-.02em;text-wrap:balance}
 .h-sec{font:400 26px/1.15 var(--serif);letter-spacing:-.02em}
@@ -55,7 +52,6 @@ main.wrap{padding-top:48px;padding-bottom:96px;min-height:70vh}
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:28px}
 .page-head p{margin-top:14px;color:var(--muted);font-size:17px;max-width:62ch}
 
-/* cards */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh1)}
 .card-pad{padding:24px}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;border-bottom:1px solid var(--line)}
@@ -64,7 +60,6 @@ main.wrap{padding-top:48px;padding-bottom:96px;min-height:70vh}
 .card.muted-card{background:transparent;border-style:dashed;box-shadow:none}
 .panel{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-ctl);padding:16px}
 
-/* buttons and fields, as on the landing page */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;font:500 15px/1 var(--sans);text-decoration:none;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background .16s var(--ease),transform .16s var(--ease),box-shadow .16s var(--ease)}
 .btn:active{transform:translateY(1px)}
 .btn.primary{background:var(--green);color:var(--on-green)}
@@ -80,7 +75,6 @@ input[type=text],input[type=password],textarea,select{font:15px var(--sans);colo
 input[type=text]:focus,input[type=password]:focus,textarea:focus,select:focus{outline:3px solid var(--green);outline-offset:0;border-color:transparent}
 textarea{font-family:var(--mono);font-size:13px;line-height:1.55;resize:vertical;min-height:130px}
 
-/* tags and evidence markers */
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;border-radius:var(--r-tag);padding:3px 8px;background:var(--surface);color:var(--ink);white-space:nowrap;border:1px solid transparent;line-height:1.45}
 .tag.neutral{background:var(--surface)}
 .tag.sage{background:var(--mint);color:var(--green-ink)}
@@ -98,7 +92,6 @@ textarea{font-family:var(--mono);font-size:13px;line-height:1.55;resize:vertical
 .grade.none{background:transparent;color:var(--muted)}
 .grade.none::before{border:1.5px dashed var(--muted)}
 
-/* layout */
 .row{display:flex;align-items:center;gap:12px}
 .row.wrapit{flex-wrap:wrap}
 .stack{display:flex;flex-direction:column;gap:12px}
@@ -111,7 +104,6 @@ textarea{font-family:var(--mono);font-size:13px;line-height:1.55;resize:vertical
 .kv dt{color:var(--muted);font-size:13px}
 .kv dd{margin:0;overflow-wrap:anywhere}
 
-/* search form: the landing's app bar */
 .search-card{padding:24px;box-shadow:var(--sh2);border-radius:18px}
 .search-line{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:12px;align-items:end}
 .search-line input[type=text]{min-height:52px;font-size:16px}
@@ -127,7 +119,6 @@ textarea{font-family:var(--mono);font-size:13px;line-height:1.55;resize:vertical
 .examples{margin-top:14px;font-size:13px;color:var(--muted)}
 .examples button{font:inherit;color:var(--green-ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
-/* progress rows */
 .prow{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .prow .st{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
 .prow .st.ok{color:var(--green-ink);font-weight:500}
@@ -143,7 +134,6 @@ textarea{font-family:var(--mono);font-size:13px;line-height:1.55;resize:vertical
 .stm.waiting{border-style:dashed;border-color:var(--amber)}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* results: the landing's compare cards */
 .results-head{display:flex;justify-content:space-between;align-items:baseline;margin:48px 0 18px}
 .results{display:flex;flex-direction:column;gap:16px}
 .result{padding:24px;border:0;box-shadow:var(--sh2);animation:fade .3s var(--ease)}
@@ -173,7 +163,6 @@ textarea{font-family:var(--mono);font-size:13px;line-height:1.55;resize:vertical
 .why{margin:18px 0 0 56px}
 .price{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 
-/* tables */
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:12px 14px;border-bottom:1px solid var(--line)}
 td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -183,7 +172,6 @@ td.r,th.r{text-align:right}
 .table-scroll{max-height:440px;overflow:auto}
 .table-scroll thead th{position:sticky;top:0;background:var(--card)}
 
-/* proof-of-skill side note */
 .legend{padding:24px;box-shadow:var(--sh2);border:0}
 .legend h3{font:400 24px/1.15 var(--serif);letter-spacing:-.02em;margin:6px 0 8px}
 .legend p{font-size:14px;color:var(--muted)}
@@ -194,7 +182,6 @@ td.r,th.r{text-align:right}
 .formula{white-space:pre;font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-ctl);padding:12px 14px;line-height:1.75}
 .formula b{font-weight:500;color:var(--green-ink)}
 
-/* states */
 .empty{padding:40px 24px;text-align:center;color:var(--muted)}
 .empty h4{color:var(--ink);font:400 22px/1.2 var(--serif);margin-bottom:6px}
 .notice{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;padding:12px 14px;border-radius:var(--r-ctl);font-size:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--amber)}
@@ -204,7 +191,6 @@ td.r,th.r{text-align:right}
 .skeleton{height:14px;border-radius:4px;background:var(--surface);margin:10px 0}
 .skeleton.w60{width:60%}.skeleton.w40{width:40%}.skeleton.w80{width:80%}
 
-/* timeline */
 .timeline{display:flex;flex-direction:column}
 .tl{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;position:relative;padding-bottom:24px}
 .tl:last-child{padding-bottom:0}
@@ -228,7 +214,6 @@ td.r,th.r{text-align:right}
 .tl-box{margin-top:10px}
 .tl.anim{animation:fade .3s var(--ease)}
 
-/* broker */
 .breakdown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;font-size:14px;margin-top:8px;max-width:420px}
 .breakdown span{padding:3px 0}
 .breakdown .r{padding-left:24px;text-align:right;font-variant-numeric:tabular-nums}
@@ -244,7 +229,6 @@ td.r,th.r{text-align:right}
 .sign-pos{color:var(--green-ink)}
 .sign-neg{color:var(--ink)}
 
-/* agents screen */
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:var(--r-ctl);overflow:hidden;background:var(--ink);color:var(--night-ink)}
 .trio > div{padding:16px 20px;border-right:1px solid var(--night-line);display:flex;flex-direction:column;gap:2px}
 .trio > div:last-child{border-right:0}
@@ -270,7 +254,6 @@ td.r,th.r{text-align:right}
 .steps-4 li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px}
 .steps-4 li::before{counter-increment:s;content:counter(s);font-weight:600;color:var(--green-ink);font-variant-numeric:tabular-nums}
 
-/* drawer */
 .drawer{position:fixed;inset:0;z-index:60;visibility:hidden}
 .drawer[aria-hidden=false]{visibility:visible}
 .drawer-scrim{position:absolute;inset:0;background:rgb(28 33 31/.3);opacity:0;transition:opacity .2s var(--ease)}
@@ -286,7 +269,6 @@ td.r,th.r{text-align:right}
 .tool-args{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
 .tool p{font-size:14px;color:var(--muted);margin-top:4px}
 
-/* footer: the landing's night band */
 .foot{background:var(--ink);color:var(--night-muted);font-size:13px}
 .foot-row{display:flex;justify-content:space-between;align-items:center;gap:24px;padding-block:28px}
 

@@ -1,4 +1,3 @@
-// The console: three screens on hash routes, and the live summary in the header.
 import { get } from './api.js';
 import { showAgents } from './agents.js';
 import { showBroker } from './broker.js';

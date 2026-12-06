@@ -1,4 +1,3 @@
-// The Details drawer: the inspect view of one agent (endpoints, identity, probed tools).
 import { sourceLabel } from './state.js';
 import { clear, empty, gradeTag, h, link } from './ui.js';
 

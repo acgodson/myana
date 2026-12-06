@@ -1,4 +1,3 @@
-// Small DOM helpers shared by every screen. Text is always set as text, never as HTML.
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs ?? {})) {

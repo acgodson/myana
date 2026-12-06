@@ -1,4 +1,3 @@
-// Broker: quote, pay as the demo buyer agent, call, receipt. Then the ledgers.
 import { get, post, stream } from './api.js';
 import { LOCKED_NOTE, locked, operatorHeaders } from './operator.js';
 import { state, sourceLabel } from './state.js';

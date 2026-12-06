@@ -1,4 +1,3 @@
-// Agents: bring your own agent, then Myana's trading agent as a live example.
 import { get, stream } from './api.js';
 import { LOCKED_NOTE, locked, operatorHeaders } from './operator.js';
 import { clear, empty, flash, h, hashLink, hbar, link, middle, notice, skeleton, tl, when } from './ui.js';

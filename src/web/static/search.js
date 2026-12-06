@@ -1,4 +1,3 @@
-// Search: one task, every registry at once, ranked by proof of skill.
 import { get, stream } from './api.js';
 import { openDetails } from './details.js';
 import { state, sourceLabel } from './state.js';

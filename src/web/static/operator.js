@@ -1,4 +1,3 @@
-// The operator lock: a password asked for in the header, kept for this tab, sent only on calls that spend from Myana's keys.
 import { get, post } from './api.js';
 import { clear, h, notice } from './ui.js';
 
