@@ -6,6 +6,47 @@ each agent can actually do, and rank them by proof of skill rather than price.
 Engine, CLI, an MCP server other agents can call, and a web console (landing page at `/`,
 console at `/app`) served by the same process.
 
+## Live
+
+- Site and app: https://dhh6xqefvrj7n.cloudfront.net (app at `/app`)
+- Agent endpoint (MCP): https://dhh6xqefvrj7n.cloudfront.net/mcp
+- Everything runs on Hedera Testnet and Ethereum Sepolia.
+
+## Where each sponsor is used
+
+### Hedera
+
+The trading agent decides and swaps on Hedera Testnet, pays for the agents it hires in HBAR, and every decision is recorded on a Hedera Consensus Service topic.
+
+| What | Code | On-chain |
+|---|---|---|
+| Decide and swap on SaucerSwap | [`src/defi/agent.ts`](https://github.com/acgodson/myana/blob/main/src/defi/agent.ts), [`src/defi/decide.ts`](https://github.com/acgodson/myana/blob/main/src/defi/decide.ts), [`src/defi/saucerswap.ts`](https://github.com/acgodson/myana/blob/main/src/defi/saucerswap.ts) | [swap](https://hashscan.io/testnet/transaction/0x4a79dfd4b97d7c07301f04f4fff9f57cc02dbd925508aa4fcfc4b2d2d69d1aa9) |
+| Decision audit trail on HCS | [`src/hedera/hcs.ts`](https://github.com/acgodson/myana/blob/main/src/hedera/hcs.ts) | [topic 0.0.11761725](https://hashscan.io/testnet/topic/0.0.11761725) |
+| Paid calls in HBAR, checked on the mirror node | [`src/pay/settle.ts`](https://github.com/acgodson/myana/blob/main/src/pay/settle.ts), [`src/hedera/mirror.ts`](https://github.com/acgodson/myana/blob/main/src/hedera/mirror.ts) | [agent pays Myana](https://hashscan.io/testnet/transaction/0xfc10258480419ba4834e6315be3518c4bc63259eb0b76441b373bf760833a73e) |
+| Paying another team's agent over x402 | [`src/pay/x402.ts`](https://github.com/acgodson/myana/blob/main/src/pay/x402.ts), [`src/defi/risk.ts`](https://github.com/acgodson/myana/blob/main/src/defi/risk.ts) | [Myana pays Neo](https://hashscan.io/testnet/transaction/0.0.7162784-1796570060-169238944) |
+| Agents registered on Hedera Testnet (ERC-8004) as a search source | [`src/sources/erc8004.ts`](https://github.com/acgodson/myana/blob/main/src/sources/erc8004.ts) | agent account [0.0.11763527](https://hashscan.io/testnet/account/0.0.11763527) |
+
+### ENS
+
+Agents are found by name. Myana reads agent records from ENSv2 on Sepolia as a search source, publishes its own agents under `myana-agents.eth`, and shows each agent's live `agent-status`.
+
+| What | Code | On-chain |
+|---|---|---|
+| ENS names as a search source, with the two-way registry check | [`src/sources/ens.ts`](https://github.com/acgodson/myana/blob/main/src/sources/ens.ts), [`src/ens/resolve.ts`](https://github.com/acgodson/myana/blob/main/src/ens/resolve.ts) | `myana-agents.eth`, `dca.myana-agents.eth`, `hederaoracle.myana-agents.eth` |
+| Registering the name, subnames and records | [`src/ens/setup.ts`](https://github.com/acgodson/myana/blob/main/src/ens/setup.ts), [`src/ens/records.ts`](https://github.com/acgodson/myana/blob/main/src/ens/records.ts) | [register](https://sepolia.etherscan.io/tx/0x0895ea1ff63713af550ccdc24c31dcb23a44b7cfd0b8e52e8ac83131a0ed0f22), [Myana's own endpoint record](https://sepolia.etherscan.io/tx/0x6d855e9f3e6ed789c41939ca97cdb09f792236d7e9afefd0be53ac28255d4ae5) |
+| Giving an agent key the right to edit one record only | [`src/ens/delegate.ts`](https://github.com/acgodson/myana/blob/main/src/ens/delegate.ts) | [allowed](https://sepolia.etherscan.io/tx/0x20f784035d671b68af7e830ee2c20b89b5aa9756f712413ea692dfccfca0e4cb), [rejected](https://sepolia.etherscan.io/tx/0x4e06288be31855a8fcd2ebf71df7a5c149a8b7e3f0d7dbbef2577f2f6ca5a335) |
+| Checking a provider's payout account against its ENS record before paying | [`src/pay/x402.ts`](https://github.com/acgodson/myana/blob/main/src/pay/x402.ts) | |
+
+### Bloxchain
+
+The trading agent never writes with its own key. It acts through a governed account that allows one action and rejects the rest on-chain. Our notes for the team are in [`FEEDBACK.md`](https://github.com/acgodson/myana/blob/main/FEEDBACK.md).
+
+| What | Code | On-chain |
+|---|---|---|
+| Minting the account, roles and policy | [`src/govern/setup.ts`](https://github.com/acgodson/myana/blob/main/src/govern/setup.ts) | [account](https://sepolia.etherscan.io/address/0x675331024085423b0000B8F8D69DfEe00Ff1d790) |
+| Allowed, rejected and owner-approved actions | [`src/govern/demo.ts`](https://github.com/acgodson/myana/blob/main/src/govern/demo.ts), [`src/govern/meta.ts`](https://github.com/acgodson/myana/blob/main/src/govern/meta.ts) | [allowed](https://sepolia.etherscan.io/tx/0xfbd8dbf2d0b32e8138630abacbf63e7f50ae3759e85f3587790d38f81b4ed6c7), [rejected](https://sepolia.etherscan.io/tx/0x8d4584bbbab8ac22ac0f982f9510ea56b35aaf154bf5c23444a74b5f3d6acf60), [approval](https://sepolia.etherscan.io/tx/0x81f811f3bc8dc6f07cc464b1f75ae30b56d4fdc418dec917445fc577d75d3b89) |
+| The agent publishing its status after every trade | [`src/govern/status.ts`](https://github.com/acgodson/myana/blob/main/src/govern/status.ts) | [status update](https://sepolia.etherscan.io/tx/0xb0ec017829832006c735d46ce6579f4f01eb39c368c273e9d8f23ff42e1835b4) |
+
 ## Try it
 
     npm install
@@ -503,6 +544,5 @@ in N s". Request bodies are capped at 64 KB. Event streams send a
 - Sending refunds: a failed paid call is booked as `refund_due`, but nothing is sent back automatically
 - Paying providers in anything but HBAR on Hedera Testnet over x402 (no USDC, no EVM x402, no mainnet, by design of the guards)
 - Taking x402 from buyers: buyers pay Myana with a plain HBAR transfer and a quote id, not an x402 header
-- A public URL for `myana serve` (it runs locally today)
 - ENS names on mainnet (the ens source reads Sepolia only)
 - Calling A2A and x402 agents (only MCP calls work today)
