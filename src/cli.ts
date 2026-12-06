@@ -45,6 +45,10 @@ const HELP = `myana — find the right agent, not just the cheapest
   myana ens delegate --execute     let a throwaway key set only agent-status on dca.<label>.eth, and show a refused write
       --address 0x…                grant an existing address instead (grant only, no demonstration)
   myana ens show [name]            the live records of the fleet, or of one name
+  myana govern [plan]              Bloxchain governed account for the DCA agent (Sepolia): addresses, roles, steps, gas (read-only)
+  myana govern setup --execute     mint the account from the official factory, set its policy and roles, grant it agent-status (resumable)
+  myana govern demo --execute      the agent acts through the account: one reviewed, one allowed and one refused call
+  myana govern show                the account, its roles and policy, the live agent-status and the saved tx links
 `;
 
 const home = process.env.MYANA_HOME ?? path.join(process.cwd(), '.myana');
@@ -211,6 +215,10 @@ async function main() {
   if (cmd === 'ens') {
     const { ens } = await import('./ens/cli.ts');
     return ens(rest, v);
+  }
+  if (cmd === 'govern') {
+    const { govern } = await import('./govern/cli.ts');
+    return govern(rest, v);
   }
   throw new Error(`unknown command "${cmd}". Try: myana help`);
 }
