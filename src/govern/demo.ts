@@ -26,7 +26,7 @@ export type DemoResult = { gasUsed: bigint; reviewed: Verdict; allowed: Verdict;
 const setText = (name: string, value: string) => `0x${encodeFunctionData({ abi, functionName: 'setText', args: [dnsName(name), KEY, value] }).slice(10)}` as Hex;
 
 /** The agent's intent to make the account call setText on `target`. */
-const intent = (o: Observed, agent: PrivateKeyAccount, target: Address, name: string, value: string) => signNew(o.account, agent, {
+export const intent = (o: Observed, agent: PrivateKeyAccount, target: Address, name: string, value: string) => signNew(o.account, agent, {
   handler: G.REQUEST_AND_APPROVE_EXECUTION_SELECTOR as Hex, action: TxAction.SIGN_META_REQUEST_AND_APPROVE,
   target, selector: SET_TEXT, params: setText(name, value), operationType: OPERATION_TYPE, gasLimit: INNER_GAS,
 });
