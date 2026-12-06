@@ -1,0 +1,13 @@
+{
+  "name": "myana",
+  "version": "0.1.0",
+  "description": "Metasearch and proof-of-skill ranking for AI agents",
+  "type": "module",
+  "private": true,
+  "bin": { "myana": "./bin/myana" },
+  "engines": { "node": ">=23.6" },
+  "scripts": {
+    "myana": "node src/cli.ts",
+    "test": "node --test test/*.test.ts"
+  }
+}
