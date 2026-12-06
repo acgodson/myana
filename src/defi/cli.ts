@@ -46,6 +46,7 @@ function printPlan(p: Plan, limits: Limits) {
 
   const d = p.decision;
   console.log('');
+  if (p.modelNote) row('Model', p.modelNote);
   row('Decision', d.action === 'buy' ? bold(`BUY ${d.amountHbar} HBAR of SAUCE, at least ${d.minOut} SAUCE`) : bold('SKIP'));
   for (const r of d.reasons) console.log(`            ${r.startsWith('skip:') ? '!' : '+'} ${r}`);
   if (d.action === 'buy') {

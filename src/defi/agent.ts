@@ -3,6 +3,7 @@
 import { decide, type Decision, type Inputs, type Limits } from './decide.ts';
 import { decisions, type DecisionRecord } from './decisions.ts';
 import { findPriceAgent, type PriceLookup } from './price.ts';
+import { propose, type Proposal } from './model.ts';
 import * as ss from './saucerswap.ts';
 
 export type Account = { accountId: string; address: string; matches: boolean; balanceHbar: number; associated: boolean };
@@ -11,6 +12,8 @@ export type Plan = {
   oracle: Awaited<ReturnType<typeof ss.readOracle>>;
   pool: Awaited<ReturnType<typeof ss.readPool>>;
   inputs: Inputs;
+  proposal?: Proposal;
+  modelNote?: string;
   decision: Decision;
   routerQuote?: number;
   maxGasHbar?: number;
@@ -35,8 +38,9 @@ export async function plan(limits: Limits): Promise<Plan> {
     reserveHbar: pool.reserveHbar, reserveSauce: pool.reserveSauce,
     spentTodayHbar: decisions().spentToday(),
   };
-  const decision = decide(inputs, limits);
-  const p: Plan = { price, oracle, pool, inputs, decision, maxGasHbar: gas };
+  const { proposal, note } = await propose(inputs, limits);
+  const decision = decide(inputs, limits, proposal);
+  const p: Plan = { price, oracle, pool, inputs, proposal, modelNote: note, decision, maxGasHbar: gas };
   try { p.account = await readAccount(); } catch (e) { p.accountError = firstLine(e); }
   if (decision.action !== 'buy') return p;
 
@@ -73,7 +77,7 @@ async function logAndAnchor(r: Omit<DecisionRecord, 'id' | 'hash' | 'at'>, out: 
 }
 
 export async function execute(p: Plan, approved: boolean): Promise<Execution> {
-  const inputs = { ...p.inputs, agent: p.price.found?.agent, tool: p.price.found?.tool };
+  const inputs = { ...p.inputs, agent: p.price.found?.agent, tool: p.price.found?.tool, proposal: p.proposal };
   const d = p.decision;
   if (d.action === 'skip') return logAndAnchor({ inputs, decision: d, status: 'skipped' }, {});
 
@@ -103,4 +107,4 @@ export async function execute(p: Plan, approved: boolean): Promise<Execution> {
 }
 
 /** A dry-run skip is still worth remembering, locally. */
-export const logSkip = (p: Plan) => decisions().add({ inputs: { ...p.inputs, agent: p.price.found?.agent, tool: p.price.found?.tool }, decision: p.decision, status: 'skipped' });
+export const logSkip = (p: Plan) => decisions().add({ inputs: { ...p.inputs, agent: p.price.found?.agent, tool: p.price.found?.tool, proposal: p.proposal }, decision: p.decision, status: 'skipped' });

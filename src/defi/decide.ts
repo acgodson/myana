@@ -1,6 +1,7 @@
 // The DCA decision: buy SAUCE with a small amount of HBAR, sized by live data,
-// or skip when the data cannot be trusted. Plain rules, no model, no I/O, so
-// every decision can be replayed from its inputs.
+// or skip when the data cannot be trusted. A model may propose the action and size;
+// the checks and limits here are hard and apply to whatever it proposes. No I/O, so
+// every decision can be replayed from its inputs and the proposal.
 
 export type Inputs = {
   agentPriceUsd?: number;   // HBAR/USD from a third-party agent found through Myana
@@ -33,7 +34,9 @@ export const priceImpact = (amountIn: number, reserveIn: number) => amountIn / (
 const r = (x: number, d = 4) => Number(x.toFixed(d));
 const skip = (reasons: string[], why: string): Decision => ({ action: 'skip', amountHbar: 0, minOut: 0, needsApproval: false, reasons: [...reasons, `skip: ${why}`] });
 
-export function decide(x: Inputs, limits: Limits = DEFAULT_LIMITS): Decision {
+export type ModelProposal = { model: string; action: 'buy' | 'skip'; amountHbar: number; reasoning: string };
+
+export function decide(x: Inputs, limits: Limits = DEFAULT_LIMITS, proposal?: ModelProposal): Decision {
   const reasons: string[] = [];
 
   if (x.oracleAgeSec > MAX_ORACLE_AGE_SEC) return skip(reasons, `oracle price is ${r(x.oracleAgeSec / 3600, 1)} h old, older than the ${MAX_ORACLE_AGE_SEC / 3600} h limit`);
@@ -44,13 +47,20 @@ export function decide(x: Inputs, limits: Limits = DEFAULT_LIMITS): Decision {
   if (gap > MAX_PRICE_GAP) return skip(reasons, `agent price $${x.agentPriceUsd} and oracle price $${x.oraclePriceUsd} differ by ${r(gap * 100, 2)}%, more than ${MAX_PRICE_GAP * 100}%: the data cannot be trusted`);
   reasons.push(`agent price $${x.agentPriceUsd} agrees with the oracle within ${r(gap * 100, 2)}% (limit ${MAX_PRICE_GAP * 100}%)`);
 
-  // When HBAR is strong each HBAR buys more SAUCE, so buy more; when weak, buy less.
-  let mult = 1;
-  if (x.change24h === undefined) reasons.push('no 24h change available: base size');
-  else if (x.change24h >= 5) { mult = 1.5; reasons.push(`HBAR is up ${r(x.change24h, 2)}% in 24h (>= +5%): each HBAR buys more, size x1.5`); }
-  else if (x.change24h <= -5) { mult = 0.5; reasons.push(`HBAR is down ${r(x.change24h, 2)}% in 24h (<= -5%): each HBAR buys less, size x0.5`); }
-  else reasons.push(`HBAR moved ${r(x.change24h, 2)}% in 24h (within +/-5%): base size`);
-  let size = limits.baseHbar * mult;
+  let size: number;
+  if (proposal) {
+    reasons.push(`${proposal.model} proposes ${proposal.action === 'buy' ? `buying ${r(proposal.amountHbar)} HBAR` : 'skipping'}: ${proposal.reasoning}`);
+    if (proposal.action === 'skip' || proposal.amountHbar <= 0) return skip(reasons, 'the model chose not to buy');
+    size = proposal.amountHbar;
+  } else {
+    // When HBAR is strong each HBAR buys more SAUCE, so buy more; when weak, buy less.
+    let mult = 1;
+    if (x.change24h === undefined) reasons.push('no 24h change available: base size');
+    else if (x.change24h >= 5) { mult = 1.5; reasons.push(`HBAR is up ${r(x.change24h, 2)}% in 24h (>= +5%): each HBAR buys more, size x1.5`); }
+    else if (x.change24h <= -5) { mult = 0.5; reasons.push(`HBAR is down ${r(x.change24h, 2)}% in 24h (<= -5%): each HBAR buys less, size x0.5`); }
+    else reasons.push(`HBAR moved ${r(x.change24h, 2)}% in 24h (within +/-5%): base size`);
+    size = limits.baseHbar * mult;
+  }
 
   if (size > limits.maxHbar) { reasons.push(`${r(size)} HBAR capped to the per-trade maximum of ${limits.maxHbar} HBAR`); size = limits.maxHbar; }
   const left = limits.dailyHbar - x.spentTodayHbar;

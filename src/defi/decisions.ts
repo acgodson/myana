@@ -3,12 +3,12 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Decision, Inputs } from './decide.ts';
+import type { Decision, Inputs, ModelProposal } from './decide.ts';
 
 export type DecisionRecord = {
   id: string;
   at: string;
-  inputs: Inputs & { agent?: string; tool?: string };
+  inputs: Inputs & { agent?: string; tool?: string; proposal?: ModelProposal };
   decision: Decision;
   tx?: string;
   status: 'skipped' | 'success' | 'reverted' | 'unconfirmed' | 'aborted';
