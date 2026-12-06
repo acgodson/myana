@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Receipt } from '../core/receipts.ts';
+import { recordHcsCost } from '../pay/money.ts';
 
 const home = () => process.env.MYANA_HOME ?? path.join(process.cwd(), '.myana');
 const network = () => process.env.HEDERA_NETWORK ?? 'testnet';
@@ -33,27 +34,29 @@ export async function topicId(): Promise<string> {
   } finally { c.close(); }
 }
 
-export async function anchor(r: Receipt): Promise<NonNullable<Receipt['anchor']>> {
+async function submit(message: object, what: string): Promise<NonNullable<Receipt['anchor']>> {
   const topic = await topicId();
   const { c, sdk } = await client();
+  let out: NonNullable<Receipt['anchor']>;
   try {
-    const message = JSON.stringify({ v: 1, type: 'receipt', id: r.id, hash: r.hash, provider: r.providerId, action: r.action, outcome: r.outcome, at: r.at });
-    const tx = await new sdk.TopicMessageSubmitTransaction().setTopicId(topic).setMessage(message).execute(c);
+    const tx = await new sdk.TopicMessageSubmitTransaction().setTopicId(topic).setMessage(JSON.stringify(message)).execute(c);
     const rec = await tx.getReceipt(c);
-    return { network: network(), topicId: topic, sequence: Number(rec.topicSequenceNumber), txId: tx.transactionId.toString() };
+    out = { network: network(), topicId: topic, sequence: Number(rec.topicSequenceNumber), txId: tx.transactionId.toString() };
   } finally { c.close(); }
+  try { await recordHcsCost(out.txId!, `HCS message: ${what}`); }
+  catch (e) { console.error(`myana: ${(e as Error).message}`); }
+  return out;
 }
+
+export const anchor = (r: Receipt) =>
+  submit({ v: 1, type: 'receipt', id: r.id, hash: r.hash, provider: r.providerId, action: r.action, outcome: r.outcome, at: r.at }, `receipt ${r.id}`);
 
 /** Anchor a DeFi decision record on the same topic: its hash and the outcome, nothing private. */
-export async function anchorDecision(d: { id: string; hash: string; at: string; tx?: string; decision: { action: string; amountHbar: number } }): Promise<NonNullable<Receipt['anchor']>> {
-  const topic = await topicId();
-  const { c, sdk } = await client();
-  try {
-    const message = JSON.stringify({ v: 1, type: 'decision', id: d.id, hash: d.hash, action: d.decision.action, amountHbar: d.decision.amountHbar, pair: 'HBAR/SAUCE', tx: d.tx ?? null, at: d.at });
-    const tx = await new sdk.TopicMessageSubmitTransaction().setTopicId(topic).setMessage(message).execute(c);
-    const rec = await tx.getReceipt(c);
-    return { network: network(), topicId: topic, sequence: Number(rec.topicSequenceNumber), txId: tx.transactionId.toString() };
-  } finally { c.close(); }
-}
+export const anchorDecision = (d: { id: string; hash: string; at: string; tx?: string; decision: { action: string; amountHbar: number } }) =>
+  submit({ v: 1, type: 'decision', id: d.id, hash: d.hash, action: d.decision.action, amountHbar: d.decision.amountHbar, pair: 'HBAR/SAUCE', tx: d.tx ?? null, at: d.at }, `decision ${d.id}`);
 
-export const topicUrl =(topic: string, net = network()) => `https://hashscan.io/${net}/topic/${topic}`;
+/** Anchor a batch of money ledger lines: their count, totals and the hash of the lines. */
+export const anchorMoney = (m: { entries: number; revenueHbar: number; costHbar: number; hash: string }) =>
+  submit({ v: 1, type: 'money', ...m }, `money batch of ${m.entries}`);
+
+export const topicUrl = (topic: string, net = network()) => `https://hashscan.io/${net}/topic/${topic}`;
