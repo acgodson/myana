@@ -61,6 +61,11 @@ export async function quote(amountHbar: number) {
   return fromSauceUnits(out[out.length - 1]);
 }
 
+/** Most the swap can cost in gas, in HBAR (the gas limit at today's gas price). */
+export async function maxGasHbar() {
+  return Number((await chain.getGasPrice()) * GAS) / 1e18;
+}
+
 /** The operator from the environment. Never logs or returns the key. */
 export function wallet() {
   const id = process.env.HEDERA_ACCOUNT_ID, key = process.env.HEDERA_PRIVATE_KEY;
@@ -118,6 +123,11 @@ export async function swap(amountHbar: number, minOut: number) {
   const { account } = wallet();
   const { request } = await chain.simulateContract({ ...swapRequest(account.address, amountHbar, minOut), account });
   const hash = await createWalletClient({ account, chain: hederaTestnet, transport: http(RPC) }).writeContract(request);
-  const receipt = await chain.waitForTransactionReceipt({ hash, timeout: 120_000 });
-  return { hash, status: receipt.status === 'success' ? 'success' as const : 'reverted' as const };
+  try {
+    const receipt = await chain.waitForTransactionReceipt({ hash, timeout: 120_000 });
+    return { hash, status: receipt.status === 'success' ? 'success' as const : 'reverted' as const };
+  } catch (e) {
+    // Sent but not confirmed in time: keep the hash so it can be checked on HashScan.
+    return { hash, status: 'unconfirmed' as const, error: (e as Error).message.split('\n')[0] };
+  }
 }

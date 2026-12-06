@@ -11,7 +11,7 @@ export type DecisionRecord = {
   inputs: Inputs & { agent?: string; tool?: string };
   decision: Decision;
   tx?: string;
-  status: 'skipped' | 'success' | 'reverted' | 'aborted';
+  status: 'skipped' | 'success' | 'reverted' | 'unconfirmed' | 'aborted';
   error?: string;
   hash: string;             // sha256 of the record body: this is what gets anchored
   anchor?: { network: string; topicId: string; sequence: number; txId?: string };
