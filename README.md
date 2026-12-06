@@ -16,6 +16,7 @@ Engine and CLI first. No UI yet.
     ./bin/myana index erc8004-hedera   # crawl an ERC-8004 registry once, then it is searched too
     ./bin/myana defi        # DCA agent on Hedera Testnet: a dry run unless --execute
     ./bin/myana ens         # Myana's agent fleet on ENS (Sepolia): a plan unless --execute
+    ./bin/myana govern      # Bloxchain governed account for the DCA agent: a plan unless --execute
 
 Needs Node 23.6 or newer. No API keys. The first search downloads a small
 language model (about 25 MB) used to compare task and skill text.
@@ -139,6 +140,102 @@ forbidden write (`agent-context`), which the resolver reverts with
 instead. The owner key is `ENS_PRIVATE_KEY`, else `HEDERA_PRIVATE_KEY`.
 Everything is on Sepolia testnet.
 
+## Governed account (Bloxchain)
+
+The DCA agent does not write its ENS record with its own key. It acts through a
+[Bloxchain](https://docs.bloxchain.app/developers) governed account on Sepolia,
+and the account's own on-chain checks decide what it may do.
+
+**The account** is a clone of the official `BasicAccount`, minted by the owner
+from the official `BasicFactory` (`cloneBloxDeterministic`, so its address is
+known before the mint). Nothing of the protocol is redeployed.
+
+| Role | Holder | What it can do |
+|---|---|---|
+| `OWNER_ROLE`, `BROADCASTER_ROLE`, `RECOVERY_ROLE` | the human owner (`ENS_PRIVATE_KEY`, else `HEDERA_PRIVATE_KEY`) | signs every policy and role change, approves the agent's requests |
+| `MYANA_AGENT` (runtime role) | the agent key (`.myana/ens-delegate.json`) | signs `setText` intents; files `setText` requests for review |
+| `MYANA_AGENT_RELAY` (runtime role) | the same agent key | submits its own signed `setText` intents |
+
+The agent needs two roles because Bloxchain refuses one role holding both the
+signing and the submitting half of a meta-transaction for one function
+(`ConflictingMetaTxPermissions`).
+
+**The policy.** `setText(bytes,string,string)` is registered on the account and
+whitelisted for one target: the resolver of `dca.myana-agents.eth`. The ENS
+right to set `agent-status` there is granted to the account, not to the agent
+key. So the agent can change that one record, through the account, and nothing
+else through it.
+
+    agent key ──signs + submits──▶ governed account ──setText──▶ dca resolver ──▶ dca.myana-agents.eth agent-status
+                                   (BasicAccount clone)
+                                   checks: agent's role on setText,
+                                   target on the setText whitelist
+    owner ──signs policy, roles and approvals──▶ governed account
+
+**The demonstration** (`myana govern demo --execute`) sends:
+
+1. *Reviewed:* the agent files a request (`executeWithTimeLock`) to set
+   `agent-status`. It stays pending; the owner signs an approval
+   (`approveTimeLockExecutionWithMetaTx`) and it runs. Nothing else can make
+   it run: the agent holds no approve right, and the direct approve path (which
+   would also wait out the account's 1-day time lock) is granted to no one.
+2. *Allowed:* the agent signs and submits `requestAndApproveExecution` for
+   `setText(dca, agent-status, "working via governed account")`. It runs at
+   once; the record is read back to confirm.
+3. *Rejected:* the agent signs and submits the same call aimed at the parent
+   name's resolver. It is sent as a real transaction with a fixed gas limit and
+   the account reverts it on chain with `TargetNotWhitelisted(<resolver>, 0xc7279f88)`
+   (decoded by simulating the same call). No frontend check is involved.
+
+Every send to the account is checked twice: the receipt, and the Bloxchain status inside it
+(a Bloxchain transaction can fail inside a mined, successful transaction).
+
+    ./bin/myana govern                    # plan: addresses, roles, steps, gas, balances (nothing sent)
+    ./bin/myana govern setup --execute    # mint, policy, roles, ENS right, agent gas (resumable)
+    ./bin/myana govern demo --execute     # the three calls above, with tx links and a verdict each
+    ./bin/myana govern show               # account, roles, policy, live agent-status, saved tx links
+
+Setup needs `myana ens setup` to have run (the dca name and its resolver) and
+the owner key in `.env`. It saves progress to `.myana/govern.json` and skips
+every step already done. It tops the agent key up to 0.003 Sepolia ETH.
+
+Packages: `@bloxchain/sdk` 2.0.2 and `@bloxchain/contracts` 2.0.0 (latest on
+npm). Official addresses (catalogue `createx-v1.1.0`, read from
+`official-deployed-addresses.json` in `@bloxchain/contracts`):
+
+| Contract | Sepolia address |
+|---|---|
+| BasicFactory | `0xd0b7fb73518a6f02a06213c909ecb9f410c48da8` |
+| BasicAccount (template) | `0xcd82b509a099b69e612ebc8c20bbe9f900b17402` |
+| RuntimeRBACDefinitions | `0xebf95ea80e5a5576f49b1458babbe5694e01c895` |
+| GuardControllerDefinitions | `0xc3978841885f8c6f7b408b7264c63842d66d0b2c` |
+| EngineBlox | `0x3500b5a7b73d691b32cec7bb7346dc16e78808a3` |
+
+The governed account for owner `0xcD3c…6c1f` will be
+`0x675331024085423b0000B8F8D69DfEe00Ff1d790`.
+
+Gas: the mint is the large one, 16.1M on a Sepolia fork and about 77M on real
+Sepolia (`eth_estimateGas`; the catalogue reports 76.7M), so it is sent with
+the catalogue's 100M limit. The whole setup is about 105M gas on Sepolia, which
+cost about 0.00014 ETH at the 0.0013 gwei Sepolia fee when this was written.
+
+**On chain (Sepolia).** <!-- Fill in after running setup and demo: the links are printed and kept by `myana govern show`. -->
+
+| Step | Transaction |
+|---|---|
+| Account minted | _tx link_ |
+| Policy (setText on the dca resolver) | _tx link_ |
+| Roles | _tx link_ |
+| ENS right for the account | _tx link_ |
+| Reviewed: agent request | _tx link_ |
+| Reviewed: owner approval | _tx link_ |
+| Allowed: agent sets agent-status | _tx link_ |
+| Rejected: agent writes the parent name (reverted) | _tx link_ |
+
+Account on Etherscan: https://sepolia.etherscan.io/address/0x675331024085423b0000B8F8D69DfEe00Ff1d790
+
+Builder feedback on the SDK, contracts and docs is in [FEEDBACK.md](FEEDBACK.md).
+
 ## Layout
 
     src/core      data model, similarity, ranking, request parsing, receipts
@@ -147,12 +244,12 @@ Everything is on Sepolia testnet.
     src/hedera    receipt and decision anchoring (HCS)
     src/defi      the DCA agent: price agent lookup, decision rules, SaucerSwap
     src/ens       ENS records, the name catalogue, fleet setup and delegation (Sepolia)
+    src/govern    the Bloxchain governed account the DCA agent acts through (Sepolia)
     src/pipeline  discover -> probe -> add evidence -> rank
     src/cli.ts    the command line
 
 ## Not built yet
 
 - Payments, approval and budget enforcement
-- Bloxchain governed account (`myana ens delegate --address` is the hook for it)
 - ENS names on mainnet (the ens source reads Sepolia only)
 - Calling A2A and x402 agents (only MCP calls work today)
