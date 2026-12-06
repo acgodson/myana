@@ -30,6 +30,15 @@ const HELP = `myana — find the right agent, not just the cheapest
   myana sources                    the registries Myana searches
   myana index <source> [--max N]   crawl an on-chain registry into a local index (ERC-8004)
   myana explain                    how the ranking works
+  myana defi                       DCA agent: decide whether to swap HBAR for SAUCE on SaucerSwap (dry run)
+      --base 1                     base size in HBAR, scaled by the 24h move
+      --max 3                      per-trade maximum in HBAR
+      --daily 5                    daily limit in HBAR (UTC day, from the decisions log)
+      --auto-limit 2               above this, a human must pass --approve
+      --execute                    actually swap (otherwise nothing is spent)
+      --approve                    approve a trade above the auto-approve limit
+      --json                       machine-readable output
+  myana defi history               every DCA decision, executed or skipped
 `;
 
 const home = process.env.MYANA_HOME ?? path.join(process.cwd(), '.myana');
@@ -69,6 +78,7 @@ async function main() {
       budget: { type: 'string' }, protocol: { type: 'string' }, sources: { type: 'string' },
       limit: { type: 'string', default: '20' }, probe: { type: 'string', default: '8' }, top: { type: 'string', default: '5' },
       max: { type: 'string' }, live: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      base: { type: 'string' }, daily: { type: 'string' }, 'auto-limit': { type: 'string' }, execute: { type: 'boolean' }, approve: { type: 'boolean' },
     },
   });
   if (!cmd || v.help || cmd === 'help') return console.log(HELP);
@@ -185,6 +195,10 @@ async function main() {
     console.log(`score  = ${WEIGHTS.skill} skill + ${WEIGHTS.price} price + ${WEIGHTS.availability} availability`);
     console.log(`Budget, protocol and --live are pass/fail checks, never part of the score.`);
     return;
+  }
+  if (cmd === 'defi') {
+    const { defi } = await import('./defi/cli.ts');
+    return defi(rest, v);
   }
   throw new Error(`unknown command "${cmd}". Try: myana help`);
 }
