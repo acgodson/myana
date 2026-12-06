@@ -49,8 +49,9 @@ time that agent is ranked.
 
 The chain has no search, so `myana index <source>` reads every registered agent
 and its registration file into `.myana/index/`. Until that index exists the source
-is left out of searches. Reputation counts as attested only when five or more
-distinct clients left feedback, because a few wallets are easy to fake.
+is left out of searches. Reputation counts as attested only when three or more
+feedback givers look independent (not the owner, at least five transactions of
+their own), because fresh wallets are free to make.
 
 All results are real records from those registries. Nothing is seeded or mocked.
 
