@@ -30,7 +30,7 @@ const abi = parseAbi([
 export const hbarToTinybar = (hbar: number) => BigInt(Math.round(hbar * 1e8));
 export const tinybarToWeibar = (tinybar: bigint) => tinybar * 10n ** 10n;
 export const weibarToTinybar = (weibar: bigint) => weibar / 10n ** 10n;
-export const toSauceUnits = (sauce: number) => BigInt(Math.floor(sauce * 10 ** SAUCE_DECIMALS));
+export const toSauceUnits = (sauce: number) => BigInt(Math.round(sauce * 10 ** SAUCE_DECIMALS)); // callers already round down to 6 decimals
 export const fromSauceUnits = (units: bigint) => Number(units) / 10 ** SAUCE_DECIMALS;
 
 export const chain = createPublicClient({ chain: hederaTestnet, transport: http(RPC) });
