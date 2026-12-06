@@ -66,9 +66,12 @@ Only hashes and public ids are written, never task text or responses.
 ## DeFi agent
 
 `myana defi` decides whether to buy SAUCE with a small amount of HBAR on
-SaucerSwap V1 (Hedera Testnet), and how much. The decision is rule-based, not
-an LLM: the same inputs always give the same decision, and every rule that
-fires is printed with its numbers.
+SaucerSwap V1 (Hedera Testnet), and how much. A language model (Gemini, `GEMINI_API_KEY`
+in `.env`, one short call per decision) reads the live data and proposes buy
+or skip, a size and a written reason. Fixed rules then apply as hard limits it
+cannot override: stale or disagreeing prices skip the trade, and the size is
+capped per trade and per day. Without a key the size comes from a fixed rule.
+The proposal and every rule that fires are printed and logged.
 
 1. It finds an HBAR price agent through Myana's own search (live MCP agents
    with a price tool that needs no arguments), calls it and writes a receipt,
