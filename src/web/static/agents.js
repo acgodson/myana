@@ -14,7 +14,7 @@ const ORDER = [
   ['anchor', 'Decision anchored on Hedera', 'Its hash on the HCS topic.'],
   ['status', 'Status published to ENS', 'Through the governed account that allows only this.'],
 ];
-let root, customerBox, runBox, historyBox, connectBox, timeline, controls;
+let root, customerBox, runBox, historyBox, connectBox, timeline, controls, runNote;
 let steps = {}, running = false, needsApproval = false, limits;
 
 export function showAgents(el) {
@@ -107,6 +107,7 @@ function hederaCol(a) {
 function renderRun() {
   timeline = h('ol', { class: 'timeline', 'aria-live': 'polite' });
   controls = h('div', { class: 'card card-pad sticky' }, skeleton(3));
+  runNote = h('div', { id: 'run-note' });
   resetSteps();
   clear(runBox,
     h('h2', { class: 'h-sec', style: { marginBottom: '14px' }, text: 'Run now' }),
@@ -152,7 +153,7 @@ function renderControls() {
     h('p', { class: 'small muted', style: { marginTop: '6px' }, text: 'Runs the same code as ./bin/myana defi. A dry run spends nothing; the price lookup is a free preview.' }),
     h('div', { class: 'row', style: { marginTop: '16px' } }, dry, real),
     confirm,
-    h('div', { id: 'run-note' }));
+    runNote);
 }
 
 async function run(execute, approve) {
@@ -161,7 +162,7 @@ async function run(execute, approve) {
   needsApproval = false;
   for (const b of controls.querySelectorAll('button')) b.disabled = true;
   document.getElementById('run-mode').textContent = execute ? (approve ? 'Real run, approved' : 'Real run') : 'Dry run';
-  clear(document.getElementById('run-note'));
+  clear(runNote);
   resetSteps();
   try {
     await stream('/defi/run', { execute, approve }, ev => {
@@ -179,7 +180,7 @@ async function run(execute, approve) {
   window.dispatchEvent(new Event('myana:changed'));
 }
 
-const note = el => clear(document.getElementById('run-note'), h('div', { style: { marginTop: '16px' } }, el));
+const note = el => clear(runNote, h('div', { style: { marginTop: '16px' } }, el));
 
 function doneNote(ev) {
   if (ev.refused) return notice(`Refused: ${ev.refused}`);
