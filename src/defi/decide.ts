@@ -69,6 +69,8 @@ export function decide(x: Inputs, limits: Limits = DEFAULT_LIMITS, proposal?: Mo
     size = limits.baseHbar * mult;
   }
 
+  const cautious = x.risk && !x.risk.unsafe && /caution|warn|medium/i.test(x.risk.verdict ?? '');
+  if (cautious && size > limits.baseHbar / 2) { reasons.push(`risk check says caution: ${r(size)} HBAR cut to half the usual size, ${r(limits.baseHbar / 2)} HBAR`); size = limits.baseHbar / 2; }
   if (size > limits.maxHbar) { reasons.push(`${r(size)} HBAR capped to the per-trade maximum of ${limits.maxHbar} HBAR`); size = limits.maxHbar; }
   const left = limits.dailyHbar - x.spentTodayHbar;
   if (left <= 0) return skip(reasons, `daily limit of ${limits.dailyHbar} HBAR already used (${r(x.spentTodayHbar)} HBAR today)`);
