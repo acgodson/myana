@@ -80,8 +80,10 @@ export function predictor(owner: Address, proxyLogic: Address) {
   };
 }
 
-export const resolverSalt = (owner: Address, version: bigint) => BigInt(keccak256(encodeAbiParameters(
-  [{ type: 'bytes32' }, { type: 'address' }, { type: 'uint256' }], [keccak256(stringToHex('OwnedResolver')), owner, version])));
+// The parent's namehash is in the salt so another label of the same owner gets other resolvers
+// (a shared resolver would carry a delegate's grant across both fleets).
+export const resolverSalt = (owner: Address, parent: string, version: bigint) => BigInt(keccak256(encodeAbiParameters(
+  [{ type: 'bytes32' }, { type: 'address' }, { type: 'bytes32' }, { type: 'uint256' }], [keccak256(stringToHex('OwnedResolver')), owner, namehash(parent), version])));
 export const registrySalt = (parent: string) => BigInt(keccak256(encodeAbiParameters(
   [{ type: 'bytes32' }, { type: 'bytes32' }, { type: 'uint256' }], [keccak256(stringToHex('UserRegistry')), namehash(parent), 0n])));
 
@@ -92,9 +94,9 @@ export async function layout(owner: Address, label: string): Promise<Layout> {
   const parent = `${label}.eth`;
   return {
     parent,
-    mainResolver: predict(resolverSalt(owner, 0n)),
+    mainResolver: predict(resolverSalt(owner, parent, 0n)),
     // A setter grant covers every name a resolver serves, so the delegated name gets a resolver of its own.
-    ownResolver: predict(resolverSalt(owner, 1n)),
+    ownResolver: predict(resolverSalt(owner, parent, 1n)),
     subRegistry: predict(registrySalt(parent)),
   };
 }
