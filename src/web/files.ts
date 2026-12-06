@@ -23,9 +23,10 @@ export function serveFile(url: string, res: ServerResponse, token: string): bool
   if (name === 'index.html') body = body.toString('utf8').replace('{{token}}', token);
   res.writeHead(200, {
     'content-type': type,
-    'cache-control': 'no-store',
+    'cache-control': name === 'index.html' ? 'no-store' : 'max-age=300',
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
+    ...(type.startsWith('text/html') ? { 'x-frame-options': 'DENY' } : {}),
     ...(name === 'index.html' ? { 'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'" } : {}),
   });
   res.end(body);
