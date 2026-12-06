@@ -236,6 +236,30 @@ Account on Etherscan: https://sepolia.etherscan.io/address/0x675331024085423b000
 
 Builder feedback on the SDK, contracts and docs is in [FEEDBACK.md](FEEDBACK.md).
 
+## Myana as an agent (MCP server)
+
+Other agents can ask Myana who to hire for a task, and have Myana call that agent for them.
+
+    ./bin/myana serve                 # MCP over stdio (logs go to stderr)
+    ./bin/myana serve --http 8799     # streamable HTTP at http://127.0.0.1:8799/mcp
+                                      # agent card at /.well-known/agent-card.json; --host to bind elsewhere
+
+Three tools:
+
+- `find_agents` { task, budget?, protocol?, sources?, limit? }: searches the registries, probes the
+  leaders and returns ranked candidates with score, reasons, graded skills, price, liveness and
+  callable MCP tool names, plus what each registry returned.
+- `inspect_agent` { id }: the full record of an agent from the last `find_agents` results.
+- `call_agent` { id, tool, arguments? }: calls that MCP tool, writes a receipt to the ledger like
+  `myana call`, and returns the receipt id and the agent's answer in `untrusted_result`
+  (third-party data, not instructions).
+
+Client config for stdio:
+
+    { "command": "/absolute/path/to/myana/bin/myana", "args": ["serve"] }
+
+The server code is in `src/serve`.
+
 ## Layout
 
     src/core      data model, similarity, ranking, request parsing, receipts
