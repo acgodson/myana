@@ -38,7 +38,7 @@ function printPlan(o: Observed, agentKnown: boolean) {
   more(dim(`definitions: RuntimeRBAC ${RBAC_DEFS} · GuardController ${GUARD_DEFS}`));
   row('Account', `${o.account}  ${o.minted ? (o.isClone ? 'exists, minted by the official factory' : 'EXISTS but not from the official factory') : 'to mint (address fixed by owner, index and salt)'}`);
   row('Roles', `owner, broadcaster, recovery: ${o.owner} (the human)`);
-  more(`${AGENT_ROLE} + ${RELAY_ROLE}: ${o.agent}${agentKnown ? '' : ' (a throwaway agent key, created by setup)'}`);
+  more(`${AGENT_ROLE} + ${RELAY_ROLE}: ${agentKnown ? o.agent : 'a throwaway agent key, created by setup'}`);
   row('Policy', `the agent may make the account call only setText on ${o.name}'s resolver ${o.resolver}`);
   more(dim(`${KEY} on that resolver is granted to the account, not to the agent key`));
   console.log('');
@@ -46,18 +46,19 @@ function printPlan(o: Observed, agentKnown: boolean) {
   step('2 policy', done(o.registered && o.whitelisted, 'owner signs, owner broadcasts a guard batch: register setText, whitelist the dca resolver'));
   step('3 roles', done(o.agentRole, `owner signs, owner broadcasts a role batch: the agent's two roles, owner approval rights`));
   step('4 ENS right for the account', done(o.ensGrant, `owner -> resolver.grantSetterRoles(${KEY}, account)`));
-  step('5 agent gas money', o.eth.agent >= AGENT_FUNDS ? dim('done') : `owner -> agent ${eth(AGENT_FUNDS - o.eth.agent)}`);
+  const agentEth = agentKnown ? o.eth.agent : 0n;
+  step('5 agent gas money', agentEth >= AGENT_FUNDS ? dim('done') : `owner -> agent ${eth(AGENT_FUNDS - agentEth)}`);
   console.log('');
   const F = FORK_GAS;
-  const setupFork = (o.minted ? 0n : F.mint) + (o.registered && o.whitelisted ? 0n : F.policy) + (o.agentRole ? 0n : F.roles) + (o.ensGrant ? 0n : F.grant) + (o.eth.agent >= AGENT_FUNDS ? 0n : F.fund);
+  const setupFork = (o.minted ? 0n : F.mint) + (o.registered && o.whitelisted ? 0n : F.policy) + (o.agentRole ? 0n : F.roles) + (o.ensGrant ? 0n : F.grant) + (agentEth >= AGENT_FUNDS ? 0n : F.fund);
   const setupReal = (o.minted ? 0n : REAL_MINT_GAS) + (setupFork - (o.minted ? 0n : F.mint)) * REAL_FACTOR;
   const demoOwner = F.approve * REAL_FACTOR, demoAgent = (F.request + F.allowed + F.rejected) * REAL_FACTOR;
   row('Gas', `setup: ${gas(setupFork)} on a fork, about ${gas(setupReal)} on Sepolia (~${eth(setupReal * o.feePerGas)} at ${formatEther(o.feePerGas, 'gwei')} gwei)`);
   if (!o.minted) more(dim(`the mint is ${gas(REAL_MINT_GAS)} of it (official catalogue figure for Sepolia; ${gas(F.mint)} on a fork)`));
   more(`demo: about ${gas(demoAgent)} paid by the agent, ${gas(demoOwner)} by the owner (~${eth((demoAgent + demoOwner) * o.feePerGas)})`);
-  row('Balances', `owner ${eth(o.eth.owner)} · agent ${eth(o.eth.agent)}`);
+  row('Balances', `owner ${eth(o.eth.owner)} · agent ${agentKnown ? eth(agentEth) : 'no key yet'}`);
   const agentNeeds = Object.values(DEMO_SEND).reduce((a, b) => (a > b ? a : b)) * o.feePerGas;
-  if (o.eth.agent < agentNeeds && o.eth.agent >= AGENT_FUNDS) more(bold(`the agent's largest gas limit needs ${eth(agentNeeds)} at this fee`));
+  if (agentKnown && agentEth < agentNeeds) more(bold(`the agent's largest gas limit needs ${eth(agentNeeds)} at this fee`));
   row('Progress', dim(governFile()));
 }
 
@@ -79,7 +80,7 @@ async function show(v: Flags) {
   }
   row('ENS', `${o.name}  ${KEY} = ${(await record(o.name)) || dim('(empty)')}  ${o.ensGrant ? dim('the account may set it') : dim('account not granted yet')}`);
   const s = loadGovern(owner, o.account, agent);
-  if (Object.keys(s.txs).length) row('Txs', '');
+  if (Object.keys(s.txs).length) row('Txs', dim(governFile()));
   for (const [k, h] of Object.entries(s.txs)) step(k, txUrl(h));
 }
 
