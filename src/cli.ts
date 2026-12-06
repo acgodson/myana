@@ -24,12 +24,16 @@ const HELP = `myana — find the right agent, not just the cheapest
       --top 5                      how many to print
       --json                       machine-readable output
   myana inspect <n|id>             full detail for a result of the last search
-  myana call <n|id> <tool> '<json args>'   invoke an MCP tool and write a receipt
+  myana call <n|id> <tool> '<json args>'   invoke an MCP tool and write a receipt (free: you are the operator using your own tool)
   myana serve                      be an MCP server other agents can call: find_agents, inspect_agent, call_agent (stdio)
+                                   search and inspect are free; call_agent costs a fee in HBAR on Hedera Testnet (MYANA_FEE_HBAR, default 0.05)
       --http 8799                  serve streamable HTTP on this port instead, with an agent card
       --host 127.0.0.1             address to bind for --http
   myana ledger                     receipts: the evidence Myana has gathered itself
-  myana anchor                     publish receipt hashes to Hedera so anyone can check them
+  myana anchor                     publish receipt hashes, and a hash of new money ledger lines, to Hedera so anyone can check them
+  myana money                      Myana's money: fees received, fees it pays, totals and net, with HashScan links
+  myana agent                      the DCA agent's own Hedera account: id, HBAR and SAUCE, what it spent today
+  myana agent fund --hbar 10       send the agent spending money from Myana's operator account (dry run unless --execute)
   myana sources                    the registries Myana searches
   myana index <source> [--max N]   crawl an on-chain registry into a local index (ERC-8004)
   myana explain                    how the ranking works
@@ -92,7 +96,7 @@ async function main() {
       limit: { type: 'string', default: '20' }, probe: { type: 'string', default: '8' }, top: { type: 'string', default: '5' },
       max: { type: 'string' }, live: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
       base: { type: 'string' }, daily: { type: 'string' }, 'auto-limit': { type: 'string' }, execute: { type: 'boolean' }, approve: { type: 'boolean' },
-      label: { type: 'string' }, address: { type: 'string' }, http: { type: 'string' }, host: { type: 'string' },
+      label: { type: 'string' }, address: { type: 'string' }, http: { type: 'string' }, host: { type: 'string' }, hbar: { type: 'string' },
     },
   });
   if (!cmd || v.help || cmd === 'help') return console.log(HELP);
@@ -159,18 +163,30 @@ async function main() {
   }
 
   if (cmd === 'anchor') {
-    const { anchor, topicUrl } = await import('./hedera/hcs.ts');
+    const { anchor, anchorMoney, topicId, topicUrl } = await import('./hedera/hcs.ts');
+    const { money, sha, totals } = await import('./pay/money.ts');
     const book = ledger();
     const pending = book.all().filter(r => !r.anchor && r.outcome === 'completed');
-    if (!pending.length) return console.log('Nothing to anchor.');
     for (const r of pending) {
       const a = await anchor(r);
       book.setAnchor(r.id, a);
       console.log(`${r.id}  anchored  topic ${a.topicId} #${a.sequence}  ${dim(a.txId ?? '')}`);
     }
-    console.log(dim(topicUrl(book.all().find(r => r.anchor)!.anchor!.topicId)));
+    const cash = money();
+    const lines = cash.all().filter(e => !e.anchor);
+    if (lines.length) {
+      const t = totals(lines);
+      const a = await anchorMoney({ entries: lines.length, revenueHbar: t.revenueHbar, costHbar: t.costHbar, hash: sha(lines.map(e => JSON.stringify(e)).join('\n')) });
+      cash.setAnchor(lines.map(e => e.id), { topicId: a.topicId, sequence: a.sequence, txId: a.txId });
+      console.log(`money     anchored  ${lines.length} entries (+${t.revenueHbar} / -${t.costHbar} HBAR) topic ${a.topicId} #${a.sequence}  ${dim(a.txId ?? '')}`);
+    }
+    if (!pending.length && !lines.length) return console.log('Nothing to anchor.');
+    console.log(dim(topicUrl(await topicId())));
     return;
   }
+
+  if (cmd === 'money') return (await import('./pay/cli.ts')).showMoney(v);
+  if (cmd === 'agent') return (await import('./pay/cli.ts')).agent(rest, v);
 
   if (cmd === 'sources') {
     for (const s of allSources()) console.log(`${s.id.padEnd(16)} ${s.label.padEnd(32)} ${dim(s.status?.() ?? '')}`);
