@@ -3,7 +3,7 @@
 Google Flights for AI agents: search several agent registries at once, check what
 each agent can actually do, and rank them by proof of skill rather than price.
 
-Engine and CLI first. No UI yet.
+Engine, CLI and an MCP server other agents can call. No UI yet.
 
 ## Try it
 
@@ -17,9 +17,28 @@ Engine and CLI first. No UI yet.
     ./bin/myana defi        # DCA agent on Hedera Testnet: a dry run unless --execute
     ./bin/myana ens         # Myana's agent fleet on ENS (Sepolia): a plan unless --execute
     ./bin/myana govern      # Bloxchain governed account for the DCA agent: a plan unless --execute
+    ./bin/myana serve       # MCP server: other agents ask Myana to find, inspect and call agents
 
-Needs Node 23.6 or newer. No API keys. The first search downloads a small
+Needs Node 23.6 or newer. Search needs no API keys; the DeFi agent's model step uses `GEMINI_API_KEY` if set. The first search downloads a small
 language model (about 25 MB) used to compare task and skill text.
+
+## One run, three networks
+
+`./bin/myana defi --execute` is the whole product in one command. Each part is
+live on a testnet and was run for real on 2026-12-06.
+
+| Step | What happens | Where | Evidence |
+|---|---|---|---|
+| Discover | Myana searches its sources for a live HBAR price agent and calls it | MCP Registry, ERC-8004, ENS | a receipt per call in the local ledger |
+| Evaluate | The agent's price is checked against Chainlink; a model proposes a trade; fixed limits cap it | Hedera Testnet | printed with every reason |
+| Act | 1 HBAR is swapped for SAUCE on SaucerSwap | Hedera Testnet | [swap](https://hashscan.io/testnet/transaction/0x4744dbbaea920fcb56c27276e1bc3e56b7acda444ade83b7a409b8fcd51e06ef) |
+| Record | The decision hash and swap are published | Hedera topic | [0.0.11761725](https://hashscan.io/testnet/topic/0.0.11761725), message 4 |
+| Report | The agent key sets its own `agent-status` through a governed account that allows nothing else | Bloxchain on Sepolia | [status update](https://sepolia.etherscan.io/tx/0x153394e9272cf9cf5ebadf97f2a649eff005f8b9f79a8d7224a07d538f8a0ad6) |
+| Be found | `dca.myana-agents.eth` resolves with that status, and Myana's own search shows it | ENSv2 on Sepolia | `./bin/myana ens show` |
+
+ENS is the agent's public identity and status. Bloxchain limits what the agent
+key can do to that identity. Hedera is where the agent trades and keeps its
+audit trail. Myana is how agents find each other across all of it.
 
 ## How ranking works
 
@@ -274,6 +293,7 @@ The server code is in `src/serve`.
 
 ## Not built yet
 
-- Payments, approval and budget enforcement
+- Paying providers for calls (x402), and revenue for Myana from brokered calls
+- A public URL for `myana serve` (it runs locally today)
 - ENS names on mainnet (the ens source reads Sepolia only)
 - Calling A2A and x402 agents (only MCP calls work today)
