@@ -1,4 +1,3 @@
-// The broker flow for the console: quote, the demo agent pays, Myana verifies, calls and writes the receipt.
 import { hashscanTx } from '../../hedera/mirror.ts';
 import { agentAccount, payQuote } from '../../pay/agent.ts';
 import { findQuote, quote } from '../../pay/quote.ts';

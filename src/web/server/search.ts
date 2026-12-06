@@ -1,4 +1,3 @@
-// Search for the console: the same pipeline as `myana search`, reporting each source as it answers.
 import { parseBudget, parseRequest } from '../../core/request.ts';
 import type { Source } from '../../core/types.ts';
 import { search } from '../../pipeline.ts';

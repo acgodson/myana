@@ -1,4 +1,3 @@
-// Server-Sent Events over a POST response: one JSON event per step.
 import type { ServerResponse } from 'node:http';
 
 export type Send = (event: object) => void;

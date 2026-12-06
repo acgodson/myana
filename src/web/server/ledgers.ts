@@ -1,4 +1,3 @@
-// Read-only views of the local ledgers: money, receipts and DCA decisions, each line with its explorer link.
 import { ledger } from '../../core/receipts.ts';
 import { decisions } from '../../defi/decisions.ts';
 import { hashscanTx, mirrorTxId } from '../../hedera/mirror.ts';

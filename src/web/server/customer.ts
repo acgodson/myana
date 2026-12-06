@@ -1,4 +1,3 @@
-// The reference customer, dca.myana-agents.eth: its ENS records, Hedera account and governed account, each read live and failing soft.
 import { privateKeyToAccount } from 'viem/accounts';
 import { DEFAULT_LIMITS } from '../../defi/decide.ts';
 import { ownerAccount, txUrl as etherscanTx } from '../../ens/chain.ts';

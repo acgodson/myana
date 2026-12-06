@@ -1,4 +1,3 @@
-// `myana defi` for the console: the same plan() and execute(), reported as steps in two bursts.
 import { DEFAULT_LIMITS } from '../../defi/decide.ts';
 import { cannotPay, execute, logSkip, plan, type Plan } from '../../defi/agent.ts';
 import { PRICE_TASK } from '../../defi/price.ts';

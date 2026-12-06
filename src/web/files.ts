@@ -1,4 +1,3 @@
-// Static files of the web console, with the per-process token written into the page.
 import { readdirSync, readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import path from 'node:path';
