@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 export type FleetAgent = { label: string; ownResolver?: boolean; delegateKey?: string; mcpRegistry?: string; records: Record<string, string> };
 export type Fleet = { label: string; parent: { description?: string }; agents: FleetAgent[] };
 /** One name and the records it should hold. `own` = served by its own resolver (the delegated name). */
-export type Want = { name: string; label?: string; own: boolean; records: Record<string, string> };
+export type Want = { name: string; label?: string; own: boolean; records: Record<string, string>; initialOnly?: string[] };
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const REGISTRY = process.env.MYANA_MCP_REGISTRY_URL ?? 'https://registry.modelcontextprotocol.io/v0';
@@ -52,7 +52,7 @@ export async function wanted(f: Fleet): Promise<Want[]> {
   const out: Want[] = [{ name: parent, own: false, records: f.parent.description ? { description: f.parent.description } : {} }];
   for (const a of f.agents) {
     const listed = a.mcpRegistry ? listingRecords(await registryEntry(a.mcpRegistry)) : {};
-    out.push({ name: `${a.label}.${parent}`, label: a.label, own: a.ownResolver === true, records: { ...listed, ...a.records } });
+    out.push({ name: `${a.label}.${parent}`, label: a.label, own: a.ownResolver === true, records: { ...listed, ...a.records }, initialOnly: a.delegateKey ? [a.delegateKey] : [] });
   }
   return out;
 }

@@ -83,7 +83,7 @@ export function estimateGas(o: Observed): bigint {
   if (!o.code.own) g += GAS.resolver;
   if (!o.code.sub) g += GAS.subregistry;
   g += GAS.subname * BigInt(Object.values(o.subnames).filter(x => !x).length);
-  for (const group of [false, true]) g += recordsGas(o.want.filter(w => w.own === group).flatMap(w => recordsToWrite(w.records, o.have[w.name])));
+  for (const group of [false, true]) g += recordsGas(o.want.filter(w => w.own === group).flatMap(w => recordsToWrite(w.records, o.have[w.name], w.initialOnly)));
   return g;
 }
 
@@ -161,7 +161,7 @@ export async function setup(account: PrivateKeyAccount, o: Observed, log: Log): 
     const calls: Hex[] = [];
     const names: string[] = [];
     for (const want of o.want.filter(x => x.own === own)) {
-      const diff = recordsToWrite(want.records, o.have[want.name]);
+      const diff = recordsToWrite(want.records, o.have[want.name], want.initialOnly);
       if (diff.length) names.push(`${want.name} (${diff.length})`);
       for (const [k, v] of diff) calls.push(encodeFunctionData({ abi, functionName: 'setText', args: [dnsName(want.name), k, v] }));
     }

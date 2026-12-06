@@ -35,10 +35,14 @@ function printPlan(o: Observed, v: Flags) {
   }
   console.log('');
   for (const w of o.want) {
-    const diff = new Set(recordsToWrite(w.records, o.have[w.name]).map(([k]) => k));
+    const diff = new Set(recordsToWrite(w.records, o.have[w.name], w.initialOnly).map(([k]) => k));
     const sub = w.label ? (o.subnames[w.label] ? 'exists' : 'to create') : '';
     console.log(`${bold(w.name)} ${dim([sub, w.own ? 'own resolver' : 'shared resolver'].filter(Boolean).join(' · '))}`);
-    for (const [k, val] of Object.entries(w.records)) console.log(`  ${diff.has(k) ? 'write' : 'same '} ${k.padEnd(22)} ${clip(val)}`);
+    for (const [k, val] of Object.entries(w.records)) {
+      const live = o.have[w.name]?.[k];
+      if (!diff.has(k) && live && live !== val) console.log(`  kept  ${k.padEnd(22)} ${clip(live)} ${dim('(the delegate keeps this one up to date)')}`);
+      else console.log(`  ${diff.has(k) ? 'write' : 'same '} ${k.padEnd(22)} ${clip(val)}`);
+    }
   }
   const gas = estimateGas(o);
   const delegateGas = GAS.grant + GAS.fund + GAS.delegateSet + GAS.rejected;

@@ -16,16 +16,17 @@ export function payment(o: { balance: bigint; allowance: bigint; price: bigint }
   return { mint: o.balance >= o.price ? 0n : o.price - o.balance, approve: o.allowance < o.price };
 }
 
-/** Records whose value on chain differs from the wanted one. */
-export function recordsToWrite(want: Record<string, string>, have: Record<string, string>): [string, string][] {
-  return Object.entries(want).filter(([k, v]) => (have[k] ?? '') !== v);
+/** Records whose value on chain differs from the wanted one. Keys in `initialOnly` (a delegate's
+ *  key, e.g. agent-status) are only written while empty, so setup never undoes the delegate's updates. */
+export function recordsToWrite(want: Record<string, string>, have: Record<string, string>, initialOnly: string[] = []): [string, string][] {
+  return Object.entries(want).filter(([k, v]) => (initialOnly.includes(k) ? !have[k] : (have[k] ?? '') !== v));
 }
 
 // Gas per step, measured on a Sepolia fork; used for the estimate in `myana ens plan`.
 export const GAS = {
   commit: 45_500n, mint: 51_400n, approve: 46_400n, resolver: 178_300n, subregistry: 202_200n,
-  register: 239_300n, subname: 147_700n, fund: 21_000n, grant: 87_400n, delegateSet: 60_600n, rejected: 100_000n,
+  register: 234_500n, subname: 170_300n, fund: 21_000n, grant: 87_300n, delegateSet: 52_100n, rejected: 100_000n,
 };
 /** Rough cost of a multicall of setText: a base plus storage for each value. */
 export const recordsGas = (records: [string, string][]) =>
-  records.length ? 30_000n + records.reduce((g, [k, v]) => g + 25_000n + 20_000n * BigInt(Math.ceil((k.length + v.length) / 32)), 0n) : 0n;
+  records.length ? 25_000n + records.reduce((g, [k, v]) => g + 45_000n + 22_000n * BigInt(Math.ceil((k.length + v.length) / 32)), 0n) : 0n;
