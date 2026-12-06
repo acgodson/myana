@@ -1,0 +1,155 @@
+// myana — metasearch and proof-of-skill ranking for AI agents.
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { GRADE_WEIGHT, WEIGHTS } from './core/rank.ts';
+import { hashResult, ledger } from './core/receipts.ts';
+import { parseBudget, parseRequest } from './core/request.ts';
+import type { Offer, Protocol, Scored } from './core/types.ts';
+import { search } from './pipeline.ts';
+import { probeOffer } from './probe/index.ts';
+import { callMcpTool } from './probe/mcp.ts';
+import { allSources, pickSources } from './sources/index.ts';
+
+const HELP = `myana — find the right agent, not just the cheapest
+
+  myana search "<what you need>"   discover, check and rank agents across sources
+      --budget "2 HBAR"            hard limit; also read from the sentence
+      --protocol mcp|a2a           only agents that speak this protocol
+      --sources a,b                limit to some sources (see: myana sources)
+      --limit 20                   results to fetch per source
+      --probe 8                    how many leading candidates to call live (0 = none)
+      --live                       drop agents whose endpoint did not answer
+      --top 5                      how many to print
+      --json                       machine-readable output
+  myana inspect <n|id>             full detail for a result of the last search
+  myana call <n|id> <tool> '<json args>'   invoke an MCP tool and write a receipt
+  myana ledger                     receipts: the evidence Myana has gathered itself
+  myana sources                    the registries Myana searches
+  myana explain                    how the ranking works
+`;
+
+const home = process.env.MYANA_HOME ?? path.join(process.cwd(), '.myana');
+const lastFile = path.join(home, 'last-search.json');
+const tty = process.stdout.isTTY;
+const dim = (s: string) => (tty ? `\x1b[2m${s}\x1b[0m` : s);
+const bold = (s: string) => (tty ? `\x1b[1m${s}\x1b[0m` : s);
+const pct = (x: number) => String(Math.round(x * 100)).padStart(3);
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+function printScored(r: Scored, i: number) {
+  const o = r.offer;
+  const price = o.price ? `${o.price.amount} ${o.price.currency}${o.price.unit ? '/' + o.price.unit : ''}` : 'price n/a';
+  const live = o.live === true ? `live ${o.latencyMs}ms` : o.live === false ? 'no answer' : o.reportedOnline ? 'reported online' : 'unchecked';
+  console.log(`${bold(`${String(i + 1).padStart(2)}. ${clip(o.name, 44)}`)}  ${bold(r.score.toFixed(1))}`);
+  console.log(dim(`    ${o.source} · ${o.protocols.join('/') || 'no protocol'} · ${price} · ${live}`));
+  console.log(`    skill ${pct(r.parts.skill)}  price ${pct(r.parts.price)}  availability ${pct(r.parts.availability)}   ${dim(`claimed fit ${pct(r.fit)}`)}`);
+  for (const x of r.reasons) console.log(`    + ${x}`);
+  for (const x of r.caveats) console.log(dim(`    - ${x}`));
+}
+
+function loadLast(): Scored[] {
+  if (!existsSync(lastFile)) throw new Error('no previous search; run: myana search "<what you need>"');
+  return JSON.parse(readFileSync(lastFile, 'utf8')).ranked;
+}
+function pick(ref: string): Scored {
+  const ranked = loadLast();
+  const hit = /^\d+$/.test(ref) ? ranked[Number(ref) - 1] : ranked.find(r => r.offer.id === ref);
+  if (!hit) throw new Error(`no result "${ref}" in the last search`);
+  return hit;
+}
+
+async function main() {
+  const { values: v, positionals: [cmd, ...rest] } = parseArgs({
+    allowPositionals: true,
+    options: {
+      budget: { type: 'string' }, protocol: { type: 'string' }, sources: { type: 'string' },
+      limit: { type: 'string', default: '20' }, probe: { type: 'string', default: '8' }, top: { type: 'string', default: '5' },
+      live: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+    },
+  });
+  if (!cmd || v.help || cmd === 'help') return console.log(HELP);
+
+  if (cmd === 'search') {
+    const text = rest.join(' ');
+    if (!text) throw new Error('say what you need: myana search "<what you need>"');
+    const req = parseRequest(text, {
+      budget: v.budget ? parseBudget(v.budget).budget : undefined,
+      protocols: v.protocol ? v.protocol.split(',') as Protocol[] : undefined,
+      requireLive: v.live,
+    });
+    const res = await search(req, { sources: pickSources(v.sources), limit: Number(v.limit), probe: Number(v.probe) });
+    mkdirSync(home, { recursive: true });
+    writeFileSync(lastFile, JSON.stringify(res));
+    if (v.json) return console.log(JSON.stringify(res, null, 2));
+
+    console.log(`${bold('Task')}    ${req.task}`);
+    console.log(`${bold('Limits')}  ${[req.budget ? `budget ${req.budget.amount} ${req.budget.currency}` : 'no budget', req.protocols?.join('/') ?? 'any protocol', req.requireLive ? 'live only' : ''].filter(Boolean).join(' · ')}`);
+    for (const s of res.reports) console.log(dim(`  ${s.label.padEnd(30)} ${s.error ? 'failed: ' + s.error : `${s.found} found`}  ${s.ms}ms`));
+    console.log(dim(`  ${res.ranked.length} eligible, ${res.rejected.length} rejected, ${res.probed} probed live\n`));
+    res.ranked.slice(0, Number(v.top)).forEach(printScored);
+    if (!res.ranked.length) console.log('No eligible agents. Try fewer constraints or other words.');
+    if (res.rejected.length) console.log(dim(`\nRejected: ${res.rejected.slice(0, 4).map(r => `${clip(r.offer.name, 24)} (${r.why})`).join('; ')}${res.rejected.length > 4 ? '; …' : ''}`));
+    return;
+  }
+
+  if (cmd === 'inspect') {
+    const r = pick(rest[0] ?? '1');
+    const o: Offer = r.offer;
+    if (v.json) return console.log(JSON.stringify(r, null, 2));
+    printScored(r, loadLast().indexOf(loadLast().find(x => x.offer.id === o.id)!));
+    console.log(`\n${bold('id')}        ${o.id}\n${bold('identity')}  ${o.identity ?? '-'}\n${bold('network')}   ${o.network ?? '-'}\n${bold('page')}      ${o.url ?? '-'}`);
+    for (const [p, u] of Object.entries(o.endpoints)) console.log(`${bold(p.padEnd(9))} ${u}`);
+    console.log(`\n${o.description}\n\n${bold('Skills that carried the score')}`);
+    for (const m of r.matches) console.log(`  ${m.skill.grade.padEnd(8)} sim ${pct(m.similarity)} -> credit ${pct(m.credit)}  ${clip(m.skill.text, 80)} ${dim(m.skill.ref ?? '')}`);
+    const tools = o.skills.filter(s => s.ref?.startsWith('mcp:')).map(s => s.ref!.slice(4));
+    if (tools.length) console.log(`\n${bold('MCP tools')}  ${tools.join(', ')}`);
+    return;
+  }
+
+  if (cmd === 'call') {
+    const [ref, tool, json = '{}'] = rest;
+    if (!ref || !tool) throw new Error(`usage: myana call <n|id> <tool> '<json args>'`);
+    const o = pick(ref).offer;
+    if (!o.endpoints.mcp) throw new Error(`${o.name} has no MCP endpoint; only MCP calls are supported so far`);
+    const task: string = JSON.parse(readFileSync(lastFile, 'utf8')).request.task;
+    const t0 = performance.now();
+    const book = ledger();
+    try {
+      const result = await callMcpTool(o.endpoints.mcp, tool, JSON.parse(json));
+      const failed = result.isError === true;
+      const receipt = book.add({ providerId: o.id, task, action: `mcp:${tool}`, outcome: failed ? 'failed' : 'completed', resultHash: hashResult(result), ms: Math.round(performance.now() - t0) });
+      for (const c of result.content ?? []) if (c.text) console.log(c.text);
+      console.log(dim(`\nreceipt ${receipt.id} · ${receipt.outcome} · ${receipt.ms}ms · not anchored yet`));
+    } catch (e) {
+      const receipt = book.add({ providerId: o.id, task, action: `mcp:${tool}`, outcome: 'failed', ms: Math.round(performance.now() - t0) });
+      throw new Error(`${(e as Error).message} (receipt ${receipt.id})`);
+    }
+    return;
+  }
+
+  if (cmd === 'ledger') {
+    const rows = ledger().all();
+    if (v.json) return console.log(JSON.stringify(rows, null, 2));
+    if (!rows.length) return console.log('No receipts yet. Use: myana call <n> <tool> \'<json>\'');
+    for (const r of rows) console.log(`${r.id}  ${r.at.slice(0, 19)}  ${r.outcome.padEnd(9)}  ${r.anchor ? `hcs ${r.anchor.topicId}#${r.anchor.sequence}` : 'local only'.padEnd(12)}  ${clip(r.providerId, 34).padEnd(34)}  ${r.action}`);
+    return;
+  }
+
+  if (cmd === 'sources') {
+    for (const s of allSources()) console.log(`${s.id.padEnd(12)} ${s.label}`);
+    return;
+  }
+
+  if (cmd === 'explain') {
+    console.log(`Every agent is a list of skills. Each skill has a grade for how well it is backed:\n`);
+    for (const [g, w] of Object.entries(GRADE_WEIGHT)) console.log(`  ${g.padEnd(9)} x${w}`);
+    console.log(`\ncredit = similarity(task, skill) x grade weight; the top five credits are combined (1, 1/2, 1/4, ...).`);
+    console.log(`score  = ${WEIGHTS.skill} skill + ${WEIGHTS.price} price + ${WEIGHTS.availability} availability`);
+    console.log(`Budget, protocol and --live are pass/fail checks, never part of the score.`);
+    return;
+  }
+  throw new Error(`unknown command "${cmd}". Try: myana help`);
+}
+
+main().catch(e => { console.error(`myana: ${e.message}`); process.exit(1); });

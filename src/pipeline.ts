@@ -31,7 +31,7 @@ export async function search(req: Request, opts: SearchOptions): Promise<SearchR
   let probed = 0;
   if (opts.probe > 0) {
     const first = rank(offers, { ...req, requireLive: false });
-    const leaders = first.ranked.slice(0, opts.probe).map(r => r.offer);
+    const leaders = first.ranked.map(r => r.offer).filter(o => o.endpoints.mcp || o.endpoints.a2a).slice(0, opts.probe);
     await Promise.all(leaders.map(probeOffer));
     probed = leaders.length;
   }

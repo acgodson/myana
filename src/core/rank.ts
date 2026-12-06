@@ -47,6 +47,7 @@ function priceScore(offer: Offer, req: Request, caveats: string[]): number {
 function availabilityScore(offer: Offer, caveats: string[]): number {
   if (offer.live === true) return offer.latencyMs !== undefined && offer.latencyMs > 4000 ? 0.8 : 1;
   if (offer.live === false) { caveats.push('endpoint did not answer'); return 0; }
+  if (offer.reportedOnline) { caveats.push('online according to its registry, not checked by Myana'); return 0.6; }
   caveats.push('availability not checked');
   return 0.4;
 }

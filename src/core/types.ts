@@ -15,7 +15,7 @@ export type Skill = {
 
 export type Price = { amount: number; currency: string; unit?: string };
 
-export type Protocol = 'mcp' | 'a2a' | 'hcs-10' | 'http' | 'other';
+export type Protocol = 'mcp' | 'a2a' | 'hcs-10' | 'x402' | 'acp' | 'other';
 
 /** One provider, normalised from whatever source it came from. */
 export type Offer = {
@@ -29,7 +29,8 @@ export type Offer = {
   endpoints: Partial<Record<Protocol, string>>;
   skills: Skill[];
   price?: Price;
-  live?: boolean;             // undefined = not checked, true/false = probe result
+  live?: boolean;             // undefined = not checked, true/false = Myana's own probe result
+  reportedOnline?: boolean;   // the source registry says it is up; weaker than our own probe
   latencyMs?: number;
   url?: string;               // human-facing page for this provider, if any
   fetchedAt: string;
