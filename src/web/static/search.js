@@ -155,7 +155,7 @@ function liveText(o) {
   return { text: 'not checked', cls: 'neutral' };
 }
 
-const priceText = p => (p ? `${p.amount} ${p.currency}${p.unit ? ` / ${p.unit}` : ''}` : 'price not published');
+const priceText = p => (p ? `${p.amount} ${p.currency}${p.unit ? ` / ${p.unit}` : ''}` : undefined);
 
 function resultCard(r, i) {
   const o = r.offer;
@@ -196,7 +196,7 @@ function resultCard(r, i) {
       whyBtn,
       h('button', { class: 'btn link', type: 'button', onclick: () => openDetails(r) }, 'Details'),
       h('span', { class: 'spacer' }),
-      h('span', { class: 'price' }, h('span', { class: 'muted small', text: 'Price  ' }), priceText(o.price)),
+      priceText(o.price) ? h('span', { class: 'price' }, h('span', { class: 'muted small', text: 'Price  ' }), priceText(o.price)) : h('span', { class: 'small muted', text: 'No published price' }),
       callable ? null : h('span', { class: 'small muted', text: o.endpoints?.mcp ? 'no tools seen by the probe' : 'only MCP agents can be called' }),
       h('button', { class: i === 0 ? 'btn primary' : 'btn ghost', type: 'button', disabled: !callable, onclick: () => { state.selected = r; location.hash = '#broker'; } }, 'Call through Myana')),
     why);
