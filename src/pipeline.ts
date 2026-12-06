@@ -46,7 +46,10 @@ function dedupe(offers: Offer[]): Offer[] {
   const byKey = new Map<string, Offer>();
   for (const o of offers) {
     const key = o.endpoints.mcp ?? o.endpoints.a2a ?? o.id;
-    if (!byKey.has(key)) byKey.set(key, o);
+    const kept = byKey.get(key);
+    if (!kept) byKey.set(key, o);
+    // The same agent seen through its ENS name: keep the identity check on the copy that stays.
+    else if (!kept.identityCheck && o.identityCheck) kept.identityCheck = o.identityCheck;
   }
   return [...byKey.values()];
 }

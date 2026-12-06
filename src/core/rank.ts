@@ -86,6 +86,8 @@ export async function rank(offers: Offer[], req: Request, embedder: Embedder = l
     if (top.length && backed === 0) caveats.unshift('relevant skills are self-declared only');
     else if (backed) reasons.push(`${backed} of the top ${top.length} matching skills are backed by evidence`);
     if (!top.length) caveats.unshift('no skill clearly matches the task');
+    // Identity, not proof of skill: shown to the reader, never part of the score.
+    if (offer.identityCheck) reasons.push(offer.identityCheck.detail);
 
     ranked.push({ offer, score, parts, fit, matches: matches.slice(0, TOP_K), reasons, caveats });
   }

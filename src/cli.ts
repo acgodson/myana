@@ -112,6 +112,7 @@ async function main() {
     if (v.json) return console.log(JSON.stringify(r, null, 2));
     printScored(r, loadLast().indexOf(loadLast().find(x => x.offer.id === o.id)!));
     console.log(`\n${bold('id')}        ${o.id}\n${bold('identity')}  ${o.identity ?? '-'}\n${bold('network')}   ${o.network ?? '-'}\n${bold('page')}      ${o.url ?? '-'}`);
+    if (o.identityCheck) console.log(`${bold('check')}     ${o.identityCheck.detail} ${dim('(identity only, not scored)')}`);
     for (const [p, u] of Object.entries(o.endpoints)) console.log(`${bold(p.padEnd(9))} ${u}`);
     console.log(`\n${o.description}\n\n${bold('Skills that carried the score')}`);
     for (const m of r.matches) console.log(`  ${m.skill.grade.padEnd(8)} sim ${pct(m.similarity)} -> credit ${pct(m.credit)}  ${clip(m.skill.text, 80)} ${dim(m.skill.ref ?? '')}`);
