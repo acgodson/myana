@@ -6,7 +6,7 @@ SSH="ssh -i $HOME/.ssh/myana-deploy.pem -o ConnectTimeout=20"
 HOST=ec2-user@$ORIGIN_DNS
 
 rsync -az --delete -e "$SSH" --exclude node_modules --exclude .git --exclude .env --exclude .myana --exclude test --exclude deploy/aws.env ./ $HOST:/opt/myana/
-rsync -az -e "$SSH" --exclude ens-delegate.json --exclude last-search.json --exclude tmp .myana/ $HOST:/var/lib/myana/
+rsync -az --ignore-existing -e "$SSH" --exclude ens-delegate.json --exclude last-search.json --exclude tmp .myana/ $HOST:/var/lib/myana/
 
 grep -q '^MYANA_OPERATOR_PASSWORD=' .env || echo "MYANA_OPERATOR_PASSWORD=$(openssl rand -hex 12)" >> .env
 {
