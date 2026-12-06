@@ -9,7 +9,7 @@
       "ownResolver": true,
       "delegateKey": "agent-status",
       "records": {
-        "agent-context": "Myana's own DCA agent: it buys SAUCE with small amounts of HBAR on Hedera Testnet. A language model proposes each trade and fixed limits cap it. It picks its HBAR price source by searching for agents through Myana. Every decision, skips included, is recorded on Hedera topic 0.0.11761725.",
+        "agent-context": "A DCA agent that buys SAUCE with small amounts of HBAR on Hedera Testnet, from its own Hedera account. It is a customer of Myana: it finds its HBAR price source through Myana's search and pays Myana a brokerage fee in HBAR for each lookup, from its own account. A language model proposes each trade and fixed limits cap it. Every decision, skips included, is recorded on Hedera topic 0.0.11761725.",
         "agent-endpoint[web]": "https://hashscan.io/testnet/topic/0.0.11761725",
         "agent-status": "idle"
       }
