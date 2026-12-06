@@ -9,6 +9,7 @@ export async function probeOffer(offer: Offer): Promise<Offer> {
   if (offer.endpoints.mcp) {
     const p = await probeMcp(offer.endpoints.mcp);
     offer.live = p.ok; offer.latencyMs = p.latencyMs;
+    offer.tools = p.tools.slice(0, MAX_SKILLS);
     for (const t of p.tools.slice(0, MAX_SKILLS)) offer.skills.push({ text: `${t.name.replace(/[_-]+/g, ' ')}: ${t.description ?? ''}`.trim(), grade: 'probed', ref: `mcp:${t.name}` });
   } else if (offer.endpoints.a2a) {
     const p = await probeA2a(offer.endpoints.a2a);
