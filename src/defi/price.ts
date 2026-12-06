@@ -1,10 +1,10 @@
 // Find an HBAR price through Myana itself: search, then call the leading live
 // MCP agents' price tools until one answers with a usable number. Responses are
 // untrusted text, so we only ever pull numbers out of them.
-import { hashResult, ledger } from '../core/receipts.ts';
+import { callAgent } from '../call.ts';
 import type { Offer } from '../core/types.ts';
+import type { Paid } from '../pay/settle.ts';
 import { search } from '../pipeline.ts';
-import { callMcpTool } from '../probe/mcp.ts';
 import { pickSources } from '../sources/index.ts';
 
 export const PRICE_TASK = 'current HBAR hedera price in USD';
@@ -15,7 +15,7 @@ const CHANGE_KEY = /change.*24|24.*change/i;
 const PRICE_TOOL = /price|ticker|quote|market|overview/i;
 
 export type AgentPrice = { priceUsd: number; change24h?: number };
-export type Attempt = { agent: string; providerId: string; source: string; tool: string; ok: boolean; note: string; receipt: string };
+export type Attempt = { agent: string; providerId: string; source: string; tool: string; ok: boolean; note: string; receipt: string; paid?: Paid };
 export type PriceLookup = { found?: AgentPrice & { agent: string; providerId: string; source: string; tool: string }; attempts: Attempt[]; candidates: number };
 
 const num = (v: unknown) => (typeof v === 'number' ? v : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : NaN);
@@ -46,27 +46,34 @@ function priceTools(o: Offer) {
   }).slice(0, MAX_TOOLS);
 }
 
-export async function findPriceAgent(): Promise<PriceLookup> {
+type Result = Awaited<ReturnType<typeof callAgent>>['result'];
+export type Caller = (o: Offer, tool: string, completed: (result: Result) => boolean) => Promise<{ receipt: { id: string }; paid?: Paid }>;
+const freeCall: Caller = (o, tool, completed) => callAgent(o, tool, {}, PRICE_TASK, completed);
+
+function readPrice(result: Result) {
+  if (result.isError) return undefined;
+  const texts = (result.content ?? []).map(c => c.text ?? '');
+  if (result.structuredContent) texts.push(JSON.stringify(result.structuredContent));
+  return texts.map(extractPrice).find(Boolean);
+}
+
+/** Search, then call price tools through `call` (free, or paid through Myana) until one answers with a price. */
+export async function findPriceAgent(call: Caller = freeCall): Promise<PriceLookup> {
   const res = await search({ task: PRICE_TASK }, { sources: pickSources(), limit: 20, probe: 8 });
   const candidates = res.ranked.map(r => r.offer).filter(o => o.endpoints.mcp && o.live && priceTools(o).length);
   const attempts: Attempt[] = [];
-  const book = ledger();
   for (const o of candidates.slice(0, MAX_AGENTS)) {
     for (const t of priceTools(o)) {
-      const t0 = performance.now();
       const base = { agent: o.name, providerId: o.id, source: o.source, tool: t.name };
+      let got: AgentPrice | undefined, isError = false;
       try {
-        const result = await callMcpTool(o.endpoints.mcp!, t.name, {});
-        const texts = (result.content ?? []).map(c => c.text ?? '');
-        if (result.structuredContent) texts.push(JSON.stringify(result.structuredContent));
-        const got = result.isError ? undefined : texts.map(extractPrice).find(Boolean);
-        // The receipt counts as completed only when the agent did the task: gave a price.
-        const receipt = book.add({ providerId: o.id, task: PRICE_TASK, action: `mcp:${t.name}`, outcome: got ? 'completed' : 'failed', resultHash: hashResult(result), ms: Math.round(performance.now() - t0) });
-        attempts.push({ ...base, ok: !!got, note: got ? `$${got.priceUsd}` : result.isError ? 'tool returned an error' : 'no HBAR/USD price in the response', receipt: receipt.id });
+        const { receipt, paid } = await call(o, t.name, result => { isError = result.isError === true; got = readPrice(result); return Boolean(got); });
+        attempts.push({ ...base, ok: !!got, note: got ? `$${got.priceUsd}` : isError ? 'tool returned an error' : 'no HBAR/USD price in the response', receipt: receipt.id, paid });
         if (got) return { found: { ...got, ...base }, attempts, candidates: candidates.length };
       } catch (e) {
-        const receipt = book.add({ providerId: o.id, task: PRICE_TASK, action: `mcp:${t.name}`, outcome: 'failed', ms: Math.round(performance.now() - t0) });
-        attempts.push({ ...base, ok: false, note: (e as Error).message, receipt: receipt.id });
+        const receipt = (e as { receipt?: string }).receipt;
+        attempts.push({ ...base, ok: false, note: (e as Error).message, receipt: receipt ?? '-' });
+        if (!receipt) return { attempts, candidates: candidates.length };
       }
     }
   }

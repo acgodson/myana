@@ -1,12 +1,11 @@
 // Chain reads and writes for the DCA agent on Hedera Testnet: the Chainlink
 // HBAR/USD oracle, the SaucerSwap V1 HBAR/SAUCE pool, token association and
 // the swap itself.
-import { createPublicClient, createWalletClient, http, parseAbi, type Hex } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
+import { createPublicClient, http, parseAbi, type Account, type Chain, type Hex, type Transport, type WalletClient } from 'viem';
 import { hederaTestnet } from 'viem/chains';
+import { mirror } from '../hedera/mirror.ts';
 
 export const RPC = 'https://testnet.hashio.io/api';
-export const MIRROR = 'https://testnet.mirrornode.hedera.com/api/v1';
 export const ROUTER = '0x0000000000000000000000000000000000004b40';    // SaucerSwap V1 RouterV3, 0.0.19264
 export const WHBAR = '0x0000000000000000000000000000000000003ad2';     // the WHBAR token, not the wrapper contract
 export const SAUCE = '0x0000000000000000000000000000000000120f46';     // 0.0.1183558
@@ -16,6 +15,7 @@ export const PAIR = '0xfE7CC3cEb7b1128bfC3889184E2d5561BF74bfb3';      // token0
 export const ORACLE = '0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a';    // Chainlink HBAR/USD proxy
 export const PATH = [WHBAR, SAUCE] as const;
 const GAS = 300_000n; // Hedera charges at least 80% of the limit, so keep it tight
+export const ASSOCIATE_GAS = 800_000n;
 
 const abi = parseAbi([
   'function latestRoundData() view returns (uint80, int256, uint256, uint256, uint80)',
@@ -24,6 +24,7 @@ const abi = parseAbi([
   'function token0() view returns (address)',
   'function getAmountsOut(uint256 amountIn, address[] path) view returns (uint256[])',
   'function swapExactETHForTokens(uint256 amountOutMin, address[] path, address to, uint256 deadline) payable returns (uint256[])',
+  'function associate() returns (uint256)',
 ]);
 
 // HBAR has 8 decimals natively (tinybar), but the JSON-RPC relay takes msg.value in 18 (weibar).
@@ -61,29 +62,9 @@ export async function quote(amountHbar: number) {
   return fromSauceUnits(out[out.length - 1]);
 }
 
-/** Most the swap can cost in gas, in HBAR (the gas limit at today's gas price). */
-export async function maxGasHbar() {
-  return Number((await chain.getGasPrice()) * GAS) / 1e18;
-}
-
-/** The operator from the environment. Never logs or returns the key. */
-export function wallet() {
-  const id = process.env.HEDERA_ACCOUNT_ID, key = process.env.HEDERA_PRIVATE_KEY;
-  if (!id || !key) throw new Error('set HEDERA_ACCOUNT_ID and HEDERA_PRIVATE_KEY in .env');
-  if (!/^0x[0-9a-f]{64}$/i.test(key)) throw new Error('HEDERA_PRIVATE_KEY must be a 0x-prefixed ECDSA key');
-  return { accountId: id, account: privateKeyToAccount(key as Hex) };
-}
-
-async function mirror(p: string) {
-  const res = await fetch(MIRROR + p, { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`mirror node ${p}: HTTP ${res.status}`);
-  return res.json() as Promise<any>;
-}
-
-/** Balance and EVM alias as the network knows them; used to check the key matches the account. */
-export async function accountInfo(accountId: string) {
-  const a = await mirror(`/accounts/${accountId}?transactions=false`);
-  return { evmAddress: String(a.evm_address ?? '').toLowerCase(), balanceHbar: Number(a.balance?.balance ?? 0) / 1e8 };
+/** Most a call can cost in gas, in HBAR (the gas limit at today's gas price). */
+export async function maxGasHbar(gas = GAS) {
+  return Number((await chain.getGasPrice()) * gas) / 1e18;
 }
 
 export async function isAssociated(accountId: string) {
@@ -91,16 +72,11 @@ export async function isAssociated(accountId: string) {
   return (j.tokens ?? []).some((t: any) => t.token_id === SAUCE_ID);
 }
 
-/** One HTS transaction so the account can hold SAUCE. Spends a small fee. */
-export async function associate(accountId: string) {
-  const sdk = await import('@hashgraph/sdk');
-  const c = sdk.Client.forTestnet();
-  c.setOperator(accountId, sdk.PrivateKey.fromStringECDSA(process.env.HEDERA_PRIVATE_KEY!));
-  try {
-    const tx = await new sdk.TokenAssociateTransaction().setAccountId(accountId).setTokenIds([SAUCE_ID]).execute(c);
-    const rec = await tx.getReceipt(c);
-    return { txId: tx.transactionId.toString(), status: rec.status.toString() };
-  } finally { c.close(); }
+/** HIP-719: the account calls associate() on the token itself, so an alias account can do it over JSON-RPC. */
+export async function associate(wallet: WalletClient<Transport, Chain, Account>) {
+  const hash = await wallet.writeContract({ address: SAUCE, abi, functionName: 'associate', gas: ASSOCIATE_GAS });
+  const r = await chain.waitForTransactionReceipt({ hash, timeout: 120_000 });
+  return { txId: hash, status: r.status === 'success' ? 'SUCCESS' : 'REVERTED' };
 }
 
 function swapRequest(to: Hex, amountHbar: number, minOut: number) {
@@ -118,16 +94,15 @@ export async function simulateSwap(from: Hex, amountHbar: number, minOut: number
   return fromSauceUnits(result[result.length - 1]);
 }
 
-/** Simulate, then send for real and wait. A reverted receipt is a failure. */
-export async function swap(amountHbar: number, minOut: number) {
-  const { account } = wallet();
+/** Simulate, then send for real from the given wallet and wait. A reverted receipt is a failure. */
+export async function swap(wallet: WalletClient<Transport, Chain, Account>, amountHbar: number, minOut: number) {
+  const account = wallet.account;
   const { request } = await chain.simulateContract({ ...swapRequest(account.address, amountHbar, minOut), account });
-  const hash = await createWalletClient({ account, chain: hederaTestnet, transport: http(RPC) }).writeContract(request);
+  const hash = await wallet.writeContract(request);
   try {
     const receipt = await chain.waitForTransactionReceipt({ hash, timeout: 120_000 });
     return { hash, status: receipt.status === 'success' ? 'success' as const : 'reverted' as const };
   } catch (e) {
-    // Sent but not confirmed in time: keep the hash so it can be checked on HashScan.
     return { hash, status: 'unconfirmed' as const, error: (e as Error).message.split('\n')[0] };
   }
 }

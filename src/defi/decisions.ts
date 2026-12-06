@@ -9,6 +9,7 @@ export type DecisionRecord = {
   id: string;
   at: string;
   inputs: Inputs & { agent?: string; tool?: string; proposal?: ModelProposal };
+  account?: string;
   decision: Decision;
   tx?: string;
   status: 'skipped' | 'success' | 'reverted' | 'unconfirmed' | 'aborted';

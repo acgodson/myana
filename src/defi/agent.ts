@@ -2,11 +2,14 @@
 // plan() reads and simulates; execute() is the only part that spends.
 import { decide, type Decision, type Inputs, type Limits } from './decide.ts';
 import { decisions, type DecisionRecord } from './decisions.ts';
-import { findPriceAgent, type PriceLookup } from './price.ts';
+import { findPriceAgent, PRICE_TASK, type Caller, type PriceLookup } from './price.ts';
 import { propose, type Proposal } from './model.ts';
 import * as ss from './saucerswap.ts';
+import { agentAccount, agentWallet, fundCommand, payQuote, type AgentAccount } from '../pay/agent.ts';
+import { feeHbar, quote } from '../pay/quote.ts';
+import { settle } from '../pay/settle.ts';
 
-export type Account = { accountId: string; address: string; matches: boolean; balanceHbar: number; associated: boolean };
+export type Account = AgentAccount;
 export type Plan = {
   price: PriceLookup;
   oracle: Awaited<ReturnType<typeof ss.readOracle>>;
@@ -25,9 +28,25 @@ export type Plan = {
 const firstLine = (e: unknown) => (e as Error).message.split('\n').filter(Boolean).slice(0, 2).join(' ');
 
 async function readAccount(): Promise<Account> {
-  const { accountId, account } = ss.wallet();
-  const [info, associated] = await Promise.all([ss.accountInfo(accountId), ss.isAssociated(accountId)]);
-  return { accountId, address: account.address, matches: info.evmAddress === account.address.toLowerCase(), balanceHbar: info.balanceHbar, associated };
+  const a = await agentAccount();
+  if (!a) throw new Error(`the agent has no Hedera account yet; fund it: ${fundCommand()}`);
+  return a;
+}
+
+/** The agent buys the price lookup through Myana: quote, pay the fee from its own account, Myana verifies and calls. */
+const paidCall: Caller = async (o, tool, completed) => {
+  const q = await quote(o, tool);
+  const tx = await payQuote(q);
+  return settle(q.quoteId, tx, { offer: o, tool, args: {}, task: PRICE_TASK, completed });
+};
+
+/** Why the agent cannot pay for its lookup, if it cannot. */
+export async function cannotPay(): Promise<string | undefined> {
+  const a = await agentAccount();
+  if (!a) return `the agent has no Hedera account yet. Fund it first: ${fundCommand()}`;
+  const need = feeHbar() + 0.5;
+  if (a.balanceHbar < need) return `the agent's account ${a.accountId} has ${a.balanceHbar} HBAR, below the ${need} HBAR needed to pay the fee. Fund it: ${fundCommand()}`;
+  return undefined;
 }
 
 // The public Hedera RPC sometimes answers "Service Unavailable"; a short retry gets past it.
@@ -37,8 +56,8 @@ async function again<T>(read: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function plan(limits: Limits): Promise<Plan> {
-  const [price, oracle, pool, gas] = await Promise.all([findPriceAgent(), again(ss.readOracle), again(ss.readPool), again(ss.maxGasHbar)]);
+export async function plan(limits: Limits, paid = false): Promise<Plan> {
+  const [price, oracle, pool, gas] = await Promise.all([findPriceAgent(paid ? paidCall : undefined), again(ss.readOracle), again(ss.readPool), again(ss.maxGasHbar)]);
   const inputs: Inputs = {
     agentPriceUsd: price.found?.priceUsd, change24h: price.found?.change24h,
     oraclePriceUsd: oracle.priceUsd, oracleAgeSec: oracle.ageSec,
@@ -53,7 +72,7 @@ export async function plan(limits: Limits): Promise<Plan> {
 
   p.routerQuote = await ss.quote(decision.amountHbar);
   const a = p.account;
-  if (!a) p.simulation = { ok: false, note: 'no account configured, swap not simulated' };
+  if (!a) p.simulation = { ok: false, note: 'the agent has no account yet, swap not simulated' };
   else if (!a.associated) p.simulation = { ok: false, note: `account is not associated with SAUCE yet; the swap is simulated after association on --execute` };
   else {
     try { p.simulation = { ok: true, out: await ss.simulateSwap(a.address as `0x${string}`, decision.amountHbar, decision.minOut) }; }
@@ -86,18 +105,18 @@ async function logAndAnchor(r: Omit<DecisionRecord, 'id' | 'hash' | 'at'>, out: 
 export async function execute(p: Plan, approved: boolean): Promise<Execution> {
   const inputs = { ...p.inputs, agent: p.price.found?.agent, tool: p.price.found?.tool, proposal: p.proposal };
   const d = p.decision;
-  if (d.action === 'skip') return logAndAnchor({ inputs, decision: d, status: 'skipped' }, {});
+  const account = p.account?.accountId;
+  if (d.action === 'skip') return logAndAnchor({ inputs, account, decision: d, status: 'skipped' }, {});
 
   if (d.needsApproval && !approved) return { refused: `${d.amountHbar} HBAR is above the auto-approve limit; run again with --approve to confirm` };
   const a = p.account;
   if (!a) return { refused: `no account: ${p.accountError}` };
-  if (!a.matches) return { refused: `the key's EVM address ${a.address} is not the alias of ${a.accountId}; the swap output would go elsewhere` };
-  const need = d.amountHbar + (p.maxGasHbar ?? 0) + 0.1;
-  if (a.balanceHbar < need) return { refused: `balance ${a.balanceHbar} HBAR is below the ${need.toFixed(2)} HBAR needed (swap + gas + association)` };
+  const need = d.amountHbar + (p.maxGasHbar ?? 0) + (a.associated ? 0 : await ss.maxGasHbar(ss.ASSOCIATE_GAS)) + 0.1;
+  if (a.balanceHbar < need) return { refused: `the agent's balance ${a.balanceHbar} HBAR is below the ${need.toFixed(2)} HBAR needed (swap + gas + association). Fund it: ${fundCommand()}` };
 
   const out: Execution = {};
   if (!a.associated) {
-    out.association = await ss.associate(a.accountId);
+    out.association = await ss.associate(agentWallet());
     if (out.association.status !== 'SUCCESS') return { ...out, refused: `token association failed: ${out.association.status}` };
     // The simulation reads through the mirror node, which sees the association a few seconds late.
     for (let i = 0; i < 15 && !(await ss.isAssociated(a.accountId)); i++) await new Promise(r => setTimeout(r, 2000));
@@ -105,13 +124,13 @@ export async function execute(p: Plan, approved: boolean): Promise<Execution> {
   try {
     await ss.simulateSwap(a.address as `0x${string}`, d.amountHbar, d.minOut);
   } catch (e) {
-    return logAndAnchor({ inputs, decision: d, status: 'aborted', error: `simulation failed: ${firstLine(e)}` }, out);
+    return logAndAnchor({ inputs, account, decision: d, status: 'aborted', error: `simulation failed: ${firstLine(e)}` }, out);
   }
   let res: Awaited<ReturnType<typeof ss.swap>>;
-  try { res = await ss.swap(d.amountHbar, d.minOut); }
-  catch (e) { return logAndAnchor({ inputs, decision: d, status: 'aborted', error: firstLine(e) }, out); }
-  return logAndAnchor({ inputs, decision: d, tx: res.hash, status: res.status, error: res.error }, out);
+  try { res = await ss.swap(agentWallet(), d.amountHbar, d.minOut); }
+  catch (e) { return logAndAnchor({ inputs, account, decision: d, status: 'aborted', error: firstLine(e) }, out); }
+  return logAndAnchor({ inputs, account, decision: d, tx: res.hash, status: res.status, error: res.error }, out);
 }
 
 /** A dry-run skip is still worth remembering, locally. */
-export const logSkip = (p: Plan) => decisions().add({ inputs: { ...p.inputs, agent: p.price.found?.agent, tool: p.price.found?.tool, proposal: p.proposal }, decision: p.decision, status: 'skipped' });
+export const logSkip = (p: Plan) => decisions().add({ inputs: { ...p.inputs, agent: p.price.found?.agent, tool: p.price.found?.tool, proposal: p.proposal }, account: p.account?.accountId, decision: p.decision, status: 'skipped' });

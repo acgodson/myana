@@ -1,7 +1,8 @@
 // `myana defi`: print the plan, and execute it only when asked.
 import { DEFAULT_LIMITS, type Limits } from './decide.ts';
 import { decisions } from './decisions.ts';
-import { execute, logSkip, plan, type Plan } from './agent.ts';
+import { cannotPay, execute, logSkip, plan, type Plan } from './agent.ts';
+import { feeHbar } from '../pay/quote.ts';
 import { PRICE_TASK } from './price.ts';
 import { ORACLE, PAIR, txUrl } from './saucerswap.ts';
 
@@ -37,11 +38,14 @@ function printPlan(p: Plan, limits: Limits) {
   else row('Price agent', 'none found: no agent returned an HBAR/USD price');
   console.log(dim(`            found by myana search "${PRICE_TASK}": ${p.price.candidates} live candidates with price tools, ${tried} call${tried === 1 ? '' : 's'}`));
   for (const a of p.price.attempts) console.log(dim(`            ${a.ok ? 'ok    ' : 'failed'} ${a.agent} · ${a.tool} · ${a.note} · receipt ${a.receipt}`));
+  const paid = p.price.attempts.filter(a => a.paid);
+  if (paid.length) for (const a of paid) row('Fee', `${a.paid!.amountHbar} HBAR paid to Myana by the agent (${a.paid!.payer}) for ${a.tool} ${a.paid!.hashscan}`);
+  else row('Fee', `fee ${feeHbar()} HBAR would be paid on --execute ${dim("(by the agent to Myana, from the agent's own account; this lookup was a free preview)")}`);
   row('Oracle', `Chainlink HBAR/USD $${p.oracle.priceUsd} · ${Math.round(p.oracle.ageSec / 60)} min old ${dim(ORACLE)}`);
   row('Pool', `SaucerSwap V1 HBAR/SAUCE · ${n(p.pool.reserveHbar, 0)} HBAR / ${n(p.pool.reserveSauce, 0)} SAUCE · 1 HBAR ~ ${n(p.pool.reserveSauce / p.pool.reserveHbar, 2)} SAUCE ${dim(PAIR)}`);
   const a = p.account;
-  if (a) row('Account', `${a.accountId} ${dim(a.address)} · ${n(a.balanceHbar, 2)} HBAR · ${a.associated ? 'SAUCE associated' : 'SAUCE not associated yet'}${a.matches ? '' : ' · key does not match this account!'}`);
-  else row('Account', `not configured (${p.accountError})`);
+  if (a) row('Account', `agent ${a.accountId} ${dim(a.address)} · ${n(a.balanceHbar, 2)} HBAR · ${a.associated ? `SAUCE associated (${n(a.sauce ?? 0, 2)})` : 'SAUCE not associated yet'}`);
+  else row('Account', `none (${p.accountError})`);
   row('Limits', `base ${limits.baseHbar} · per trade ${limits.maxHbar} · daily ${limits.dailyHbar} (${n(p.inputs.spentTodayHbar)} used today) · auto-approve up to ${limits.autoHbar} HBAR`);
 
   const d = p.decision;
@@ -54,7 +58,7 @@ function printPlan(p: Plan, limits: Limits) {
     const s = p.simulation;
     row('Simulation', s?.ok ? `swap succeeds on current state, ${s.out} SAUCE out` : s?.note ?? `swap would fail: ${s?.error}`);
     if (d.needsApproval) row('Approval', `needed: ${d.amountHbar} HBAR is above ${limits.autoHbar} HBAR`);
-    row('Would', `${p.account && !p.account.associated ? 'associate SAUCE (one HTS transaction), then ' : ''}swap ${d.amountHbar} HBAR for SAUCE (gas limit 300000, at most ~${n(p.maxGasHbar ?? 0, 3)} HBAR), log the decision and anchor its hash on HCS`);
+    row('Would', `${p.account && !p.account.associated ? 'associate SAUCE from the agent (associate() on the token, gas limit 800000), then ' : ''}swap from the agent's account ${d.amountHbar} HBAR for SAUCE (gas limit 300000, at most ~${n(p.maxGasHbar ?? 0, 3)} HBAR), log the decision and anchor its hash on HCS`);
   }
 }
 
@@ -72,8 +76,12 @@ export async function defi(rest: string[], v: Flags) {
   if (rest.length) throw new Error(`usage: myana defi [history] [--execute] [--approve]`);
 
   const limits = limitsFrom(v);
-  if (!v.json) console.log(dim('Reading live data: searching for a price agent, the oracle and the pool…\n'));
-  const p = await plan(limits);
+  if (!v.json) console.log(dim(`Reading live data: searching for a price agent${v.execute ? ' (the agent pays Myana a fee for the lookup)' : ''}, the oracle and the pool…\n`));
+  if (v.execute) {
+    const why = await cannotPay();
+    if (why) { row('Refused', why); process.exitCode = 1; return; }
+  }
+  const p = await plan(limits, v.execute === true);
 
   if (!v.execute) {
     const logged = p.decision.action === 'skip' ? logSkip(p) : undefined;
@@ -88,7 +96,7 @@ export async function defi(rest: string[], v: Flags) {
   if (v.json) return console.log(JSON.stringify({ plan: p, execution: x }, null, 2));
   printPlan(p, limits);
   console.log('');
-  if (x.association) row('Associate', `SAUCE ${x.association.status} ${dim(x.association.txId)}`);
+  if (x.association) row('Associate', `SAUCE ${x.association.status} ${txUrl(x.association.txId)}`);
   if (x.refused) { row('Refused', x.refused); process.exitCode = 1; return; }
   const r = x.record!;
   if (r.status === 'skipped') row('Result', `skipped, decision ${r.id}`);
