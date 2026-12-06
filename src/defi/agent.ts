@@ -88,6 +88,8 @@ export async function execute(p: Plan, approved: boolean): Promise<Execution> {
   if (!a.associated) {
     out.association = await ss.associate(a.accountId);
     if (out.association.status !== 'SUCCESS') return { ...out, refused: `token association failed: ${out.association.status}` };
+    // The simulation reads through the mirror node, which sees the association a few seconds late.
+    for (let i = 0; i < 15 && !(await ss.isAssociated(a.accountId)); i++) await new Promise(r => setTimeout(r, 2000));
   }
   try {
     await ss.simulateSwap(a.address as `0x${string}`, d.amountHbar, d.minOut);
