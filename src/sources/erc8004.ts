@@ -307,7 +307,10 @@ function source(chain: Chain): Source {
     ready: () => existsSync(indexFile(chain)),
     status() {
       const ix = loadIndex(chain);
-      return ix ? `index of ${ix.agents.length} agents (of ${ix.total} on chain), built ${ix.builtAt.slice(0, 10)}` : `no index yet: myana index ${chain.id}`;
+      if (!ix) return `no index yet: myana index ${chain.id}`;
+      // Older indexes lack the independent giver count, so nothing there is attested until rebuilt.
+      const stale = ix.agents.some(a => a.independentClients === undefined) ? `; rebuild: myana index ${chain.id}` : '';
+      return `index of ${ix.agents.length} agents (of ${ix.total} on chain), built ${ix.builtAt.slice(0, 10)}${stale}`;
     },
     async search(task, limit) {
       const ix = loadIndex(chain);
