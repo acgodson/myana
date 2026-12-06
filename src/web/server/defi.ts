@@ -32,7 +32,7 @@ async function run(real: boolean, approve: boolean, send: Send) {
     const why = await cannotPay();
     if (why) { send({ type: 'refused', text: why }); return; }
   }
-  for (const k of ['agent', 'fee', 'call', 'oracle', 'model', 'limits'] as Key[]) step(k, 'running', k === 'agent' ? `searching for "${PRICE_TASK}"` : 'reading live data');
+  for (const k of ['agent', 'fee', 'call', 'risk', 'oracle', 'model', 'limits'] as Key[]) step(k, 'running', k === 'agent' ? `searching for "${PRICE_TASK}"` : 'reading live data');
   const p = await plan(limits, real);
   planSteps(p, real, step);
 
@@ -102,12 +102,15 @@ function planSteps(p: Plan, real: boolean, step: (key: Key, status: Status, text
     lines: p.price.attempts.map(a => `${a.ok ? 'ok' : 'failed'} · ${a.agent} · ${a.tool} · ${a.note} · receipt ${a.receipt}`),
   });
 
-  const risk = (p as Record<string, any>).risk;
-  if (risk) {
-    const lines = Array.isArray(risk.reasons) ? risk.reasons : Array.isArray(risk.lines) ? risk.lines : [];
-    step('risk', risk.ok === false ? 'error' : 'done', String(risk.summary ?? risk.verdict ?? risk.note ?? risk.text ?? 'risk check'), {
-      lines: lines.map(String), links: risk.url ? [{ label: 'source', url: String(risk.url) }] : [],
-    });
+  const rk = (p as Record<string, any>).risk;
+  if (rk) {
+    const k = rk.found;
+    const links: Link[] = [];
+    if (k?.paid?.hashscan) links.push({ label: `fee ${k.paid.amountHbar} HBAR`, url: k.paid.hashscan });
+    if (k?.provider?.hashscan) links.push({ label: `provider ${k.provider.hbar} HBAR over x402`, url: k.provider.hashscan });
+    const lines = [...(k?.reasons ?? []).map(String), ...(rk.note ? [String(rk.note)] : [])];
+    if (k) step('risk', k.unsafe ? 'error' : 'done', `${k.agent} on SAUCE ${k.token}: ${k.verdict ?? 'no verdict'}${k.unsafe ? ' (reported unsafe to hold)' : ''}`, { lines, links });
+    else step('risk', 'skipped', `${rk.agent ? `${rk.agent} · ${rk.tool}: ` : ''}${rk.note ?? 'not done'}`, { lines: rk.quote ? [`quote: provider ${rk.quote.providerHbar} HBAR + Myana fee ${rk.quote.myanaFeeHbar} HBAR`] : ['the trade does not wait for it'] });
   }
 
   const checks = p.decision.reasons.filter(r => /^oracle |^agent price |^skip: (oracle|agent price|no independent)/.test(r));
