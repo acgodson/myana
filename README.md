@@ -35,11 +35,23 @@ customer of Myana with its own Hedera account,
 |---|---|---|---|
 | Discover | Myana searches its sources for a live HBAR price agent | MCP Registry, ERC-8004, ENS | a receipt per call in the local ledger |
 | Pay | The agent pays Myana a 0.05 HBAR brokerage fee from its own account; Myana checks it on the mirror node, then calls the price agent | Hedera Testnet | [fee](https://hashscan.io/testnet/transaction/0xfc10258480419ba4834e6315be3518c4bc63259eb0b76441b373bf760833a73e) |
+| Check | The agent asks Myana for a risk check of SAUCE. Myana's search finds Neo (`neo.vyqno.eth`, another team's agent); the agent pays Myana 0.10 HBAR (Neo's 0.05 + fee 0.05); Myana pays Neo 0.05 HBAR over x402 and returns its verdict, which goes into the model prompt and the reasons | Hedera Testnet | [agent → Myana](https://hashscan.io/testnet/transaction/0x7cdb4ff8628b8aee9332a4136e07cd8521775d8537b92363168e9ad5c23f9346), [Myana → Neo](https://hashscan.io/testnet/transaction/0.0.7162784-1796567243-964082563) |
 | Evaluate | The agent's price is checked against Chainlink; a model proposes a trade; fixed limits cap it | Hedera Testnet | printed with every reason |
 | Act | The agent associates SAUCE and swaps 1 HBAR for SAUCE on SaucerSwap, from its own account | Hedera Testnet | [associate](https://hashscan.io/testnet/transaction/0x9d37af4cbd51c408768d228280054ba9d52136b43e3e498f9666eb0ecdaf494d), [swap](https://hashscan.io/testnet/transaction/0xa340a969998ffb75da21154519d1275c5eb777cd10e7a14a8b14e741e8d401d7) |
 | Record | Myana publishes the decision hash and swap (and books the message fee as its cost) | Hedera topic | [0.0.11761725](https://hashscan.io/testnet/topic/0.0.11761725), message 5 |
 | Report | The agent key sets its own `agent-status` through a governed account that allows nothing else | Bloxchain on Sepolia | [status update](https://sepolia.etherscan.io/tx/0x7692d0afefddae888f14f46bc6f7b3dd0f6d355a287e6f26f497c4278716c55c) |
 | Be found | `dca.myana-agents.eth` resolves with that status, and Myana's own search shows it | ENSv2 on Sepolia | `./bin/myana ens show` |
+
+The swap links above are from the first full run. The two later `--execute` runs
+on the same day added the risk check: Neo answered `caution` for SAUCE ("the
+issuer can create more supply", "the issuer can change or delete the token"),
+and both times the model cited that caution and chose to skip, so no swap was
+made in those runs; the skip was logged and anchored (topic messages 24 and 25)
+and the status was published
+([run 2](https://sepolia.etherscan.io/tx/0x8a884d3f16314847040cd82be5e0eb229d91cc00fb6ee63657d88a12b31acde7)).
+A verdict that says the token is unsafe to hold (for example `refuse`) skips the
+buy by rule, whatever the model says. If no risk agent is found or the paid call
+fails, the agent goes on without it and says so.
 
 ENS is the agent's public identity and status. Bloxchain limits what the agent
 key can do to that identity. Hedera is where the agent pays, trades and keeps
@@ -53,45 +65,70 @@ Myana is the broker: it owns no agent and takes a fee for each call it brokers.
 
 | Who | Hedera Testnet account | Pays | Receives |
 |---|---|---|---|
-| Myana (broker, treasury) | the operator in `.env`, `0.0.4691135` | HCS message fees; providers, once one is priced | brokerage fees |
-| The DCA agent (buyer) | `0.0.11763527`, created by alias from its key `0xFFA3…FB60` | fees to Myana, its own gas and swaps | SAUCE |
+| Myana (broker, treasury) | the operator in `.env`, `0.0.4691135` | providers over x402; HCS message fees | what buyers pay: provider price + fee |
+| The DCA agent (buyer) | `0.0.11763527`, created by alias from its key `0xFFA3…FB60` | Myana's quotes, its own gas and swaps | SAUCE, answers |
+| Neo (provider, `neo.vyqno.eth`, another team's agent) | `0.0.11729841` | | 0.05 HBAR per `check_token` |
 
-Search and inspect are free. A brokered call costs `MYANA_FEE_HBAR` (default
-0.05 HBAR) plus the provider's own price when the provider publishes an HBAR
-price and a Hedera pay-to. No provider we found does, so that part of every
-quote so far is 0. It stays in the quote so it is visible.
+Search and inspect are free. A brokered call costs the provider's own price, if
+it charges, plus `MYANA_FEE_HBAR` (default 0.05 HBAR).
 
-1. **Quote**: Myana returns `quoteId`, `amountHbar`, `payTo` (account id and EVM address), the breakdown and `expiresAt` (10 minutes).
+1. **Quote**: Myana makes the call once without paying. If the provider answers HTTP 402 with an x402 demand, its price is known; otherwise the provider part is 0. Myana returns `quoteId`, `amountHbar`, `payTo` (account id and EVM address), `breakdown { providerHbar, myanaFeeHbar }` and `expiresAt` (10 minutes).
 2. **Pay**: the buyer sends a plain HBAR transfer to `payTo.evmAddress` on Hedera Testnet and keeps the transaction hash.
 3. **Verify**: Myana reads the transfer from the mirror node (waiting up to 30 s): it succeeded, Myana's account received at least the quote, it was made after the quote was issued, the quote has not expired and the hash was never used before.
-4. **Call**: Myana calls the agent, writes the receipt and books the fee as revenue.
+4. **Call and pay the provider**: Myana calls again. If the provider answers 402, Myana pays it from its own account over x402 and retries the same MCP request with a `PAYMENT-SIGNATURE` header: a Hedera `TransferTransaction` (Myana −amount, provider +amount) whose transaction id belongs to the facilitator's fee payer, signed by Myana and not submitted. The facilitator ([Blocky402](https://api.testnet.blocky402.com), Hedera Testnet) co-signs and submits it, and the provider's `PAYMENT-RESPONSE` names the settled transaction.
+5. **Book**: the receipt goes to the ledger, the buyer's payment is revenue, the provider payment is a cost with its HashScan link and the provider as counterparty. If the provider payment or the call fails after the buyer paid, Myana records it, returns the error with the receipt id and adds a `refund_due` entry for the buyer's payment. Refunds are not sent automatically.
 
-`myana money` lists every entry with a HashScan link, then revenue, costs and
-net. Costs are the real fee the mirror node shows Myana was charged for each
-HCS message it sends. `myana anchor` also publishes one message covering the
+**Guards, checked before Myana signs anything.** The x402 demand must be network
+exactly `hedera:testnet`, scheme `exact`, asset HBAR (`0.0.0`), amount at most
+`MYANA_MAX_PROVIDER_HBAR` (default 0.25 HBAR) and, at settle time, at most what
+was quoted. When the provider has an ENS name that publishes `hedera.account`,
+`payTo` must equal it (Neo's name publishes `hedera.account` 0.0.11729841 and
+`neo.price` 5000000, matching its 402). Anything else is refused with the
+reason. This is what keeps Myana off mainnet.
+
+`myana call <n> <tool> '<json>'` is the operator using their own tool: no Myana
+fee. If the provider asks for payment it prints the price and the payee check
+and stops; with `--pay` it pays from Myana's operator account and books the cost.
+
+`myana money` lists every entry with a HashScan link, then revenue, costs,
+refunds due and net. HCS costs are the real fee the mirror node shows Myana was
+charged for each message. `myana anchor` also publishes one message covering the
 money entries not yet anchored: their count, totals and the sha256 of those
 lines. `myana agent` shows the agent's account, HBAR and SAUCE, and what it
 spent today; `myana agent fund --hbar 10 --execute` sends it spending money
-from Myana's operator account (the human owner sets this cap). `myana call`
-stays free: that is the operator using their own tool.
+from Myana's operator account (the human owner sets this cap).
 
-From the run on 2026-12-06 (`./bin/myana money`):
+From the run on 2026-12-06 (`./bin/myana money`, trimmed):
 
+    cost      -0.05000000  x402 payment to Neo for check_token (operator call)
+    revenue   +0.10000000  fee for Neo check_token                  (buyer agent example over MCP)
+    cost      -0.05000000  x402 payment to Neo for check_token
     revenue   +0.05000000  fee for io.tooloracle/hederaoracle hbar_overview   (defi --execute)
-    cost      -0.00579377  HCS message: decision 2e65690d2ecf
-    revenue   +0.05000000  fee for io.tooloracle/hederaoracle hbar_overview   (over MCP)
-    cost      -0.00538480  HCS message: receipt …   (x15, a backlog of older receipts)
+    revenue   +0.10000000  fee for Neo check_token                  (defi --execute risk check)
+    cost      -0.05000000  x402 payment to Neo for check_token
+    …  (a second defi --execute: same three lines)
+    cost      -0.0049…     HCS message: decision …   (x2)
+    cost      -0.0052…     HCS message: receipt …    (x8)
     cost      -0.00407608  HCS message: money batch of 20
-    Revenue 0.1 HBAR   Costs 0.10141145 HBAR   Net -0.00141145 HBAR
+    Revenue 0.5 HBAR   Costs 0.35789051 HBAR   Refunds due 0 HBAR   Net 0.14210949 HBAR
 
-Fees: [defi lookup](https://hashscan.io/testnet/transaction/0xfc10258480419ba4834e6315be3518c4bc63259eb0b76441b373bf760833a73e),
-[MCP call](https://hashscan.io/testnet/transaction/0x15ac9bcb6211be66937e6ba4dc933a32308b72c80c32f6f03e828d9628ce0a88).
-Funding the agent: [10 HBAR](https://hashscan.io/testnet/transaction/0.0.4691135-1796566159-298221648).
-Money batch: topic 0.0.11761725 message 23.
+| Paid call | Buyer → Myana | Myana → Neo (x402) |
+|---|---|---|
+| `myana call 2 check_token --pay` (operator) | none (no fee) | [0.0.7162784-1796566893-054777499](https://hashscan.io/testnet/transaction/0.0.7162784-1796566893-054777499) |
+| buyer agent example over MCP | [0x906a3f22…](https://hashscan.io/testnet/transaction/0x906a3f227963b0fb3bb599c337ceda0bce8121ac84c37a3565aaf7fc649b76da) | [0.0.7162784-1796567066-800218322](https://hashscan.io/testnet/transaction/0.0.7162784-1796567066-800218322) |
+| `defi --execute`, run 1 | [0xb46c3cb6…](https://hashscan.io/testnet/transaction/0xb46c3cb68b2f2f8926e0f639367e64abe6127085538fa93743e0200e1e49827f) | [0.0.7162784-1796567116-084301730](https://hashscan.io/testnet/transaction/0.0.7162784-1796567116-084301730) |
+| `defi --execute`, run 2 | [0x7cdb4ff8…](https://hashscan.io/testnet/transaction/0x7cdb4ff8628b8aee9332a4136e07cd8521775d8537b92363168e9ad5c23f9346) | [0.0.7162784-1796567243-964082563](https://hashscan.io/testnet/transaction/0.0.7162784-1796567243-964082563) |
 
-To be plain about it: in this run the only payer is our own demo agent, funded
-by Myana's owner, so this shows the money loop works, not that anyone else pays
-yet. Revenue from outside parties needs an outside payer.
+Price lookup fees in those runs: [run 1](https://hashscan.io/testnet/transaction/0xec15682bbc54822a7caa97004c1804c769dea041b7cdf3630fce4d37be29414b),
+[run 2](https://hashscan.io/testnet/transaction/0x1506a6ff12f863902dfea938224845dac64e5fd4310e346a5d330d85a178d408).
+Money batch: topic 0.0.11761725 message 34.
+
+To be plain about it: in this run every buyer was our own demo agent key
+(the DCA agent, also used as the key of the buyer agent example), funded by
+Myana's owner. The provider, Neo, is a real third party: another hackathon
+team's agent that we do not control, paid real testnet HBAR on its own terms.
+So this shows the full loop works end to end with an outside provider, not that
+outside buyers pay yet.
 
 ## How ranking works
 
@@ -155,15 +192,23 @@ The proposal and every rule that fires are printed and logged.
    Myana verifies and calls (see Money). A receipt is written either way, so
    the price agent earns evidence. Responses are treated as data: only
    numbers are read.
-2. It reads the Chainlink HBAR/USD oracle on Hedera and the HBAR/SAUCE pool.
-3. It skips if the oracle is older than 2 hours, if no agent gave a price, or
+2. It asks Myana for a risk check of SAUCE: Myana's search for "risk check of a
+   Hedera testnet token: what can the issuer do to a holder" (ENS and ERC-8004
+   on Sepolia), the top live agent with a tool that takes a `token`. With
+   `--execute` it pays Myana's quote (provider price + fee); a dry run says
+   what would be paid. Only a verdict word and up to four short reasons are
+   kept from the reply. They go into the model prompt and the printed reasons;
+   a verdict like `refuse` or `unsafe` skips the buy. No agent or a failed call
+   is noted and the trade goes on without it.
+3. It reads the Chainlink HBAR/USD oracle on Hedera and the HBAR/SAUCE pool.
+4. It skips if the oracle is older than 2 hours, if no agent gave a price, or
    if the agent and the oracle disagree by more than 2%.
-4. Size is the base amount (1 HBAR) x1.5 when HBAR rose 5% or more in 24h
+5. Size is the base amount (1 HBAR) x1.5 when HBAR rose 5% or more in 24h
    (each HBAR buys more), x0.5 when it fell 5% or more, then capped at the
    per-trade maximum (3 HBAR) and what is left of the daily limit (5 HBAR,
    UTC day). It skips if the trade would move the pool more than 1%, and
    accepts at most 0.5% slippage.
-5. Above 2 HBAR a human must confirm with `--approve`.
+6. Above 2 HBAR a human must confirm with `--approve`.
 
 Without `--execute` nothing is spent: the price lookup is a free preview, and
 it prints the plan, the data and where it came from, the fee that would be
@@ -340,7 +385,16 @@ Three tools. The first two are free; `call_agent` is paid (see Money).
   agent's answer in `untrusted_result` (third-party data, not instructions). A payment can be
   used once; presenting it again is refused.
 
-Run over HTTP on 2026-12-06 by a small client: `find_agents` → `call_agent` (quote 0.05 HBAR) →
+A complete outside client is in [`examples/buyer-agent`](examples/buyer-agent/README.md): it imports
+nothing from this repo (only `viem` and `fetch`), finds an agent with `find_agents`, gets a quote
+from `call_agent`, pays it on Hedera Testnet from its own key and calls again with the payment. Run on
+2026-12-06 against Neo's `check_token`: quote 0.1 HBAR (provider 0.05 + fee 0.05), the buyer paid
+[Myana](https://hashscan.io/testnet/transaction/0x906a3f227963b0fb3bb599c337ceda0bce8121ac84c37a3565aaf7fc649b76da),
+Myana paid [Neo over x402](https://hashscan.io/testnet/transaction/0.0.7162784-1796567066-800218322),
+and the answer came back with receipt `6b3f9b48569a`. When the provider charges, `paid` also carries
+`breakdown` and `provider { payTo, tx, hashscan }`.
+
+Earlier run over HTTP on 2026-12-06 by a small client: `find_agents` → `call_agent` (quote 0.05 HBAR) →
 the agent key paid [0x15ac9bcb…](https://hashscan.io/testnet/transaction/0x15ac9bcb6211be66937e6ba4dc933a32308b72c80c32f6f03e828d9628ce0a88)
 → `call_agent` with the payment returned the HBAR price and receipt `6c6377ca24c2`. The same hash
 on a new quote was refused: `payment 0x15ac… was already used for another call`.
@@ -357,19 +411,20 @@ The server code is in `src/serve`.
     src/sources   one adapter per registry
     src/probe     live checks (MCP, A2A)
     src/hedera    receipt, decision and money anchoring (HCS), mirror node reads
-    src/pay       quotes, payment checks, the money ledger, the paying agent's account
-    src/defi      the DCA agent: price agent lookup, decision rules, SaucerSwap
+    src/pay       quotes, payment checks, x402 provider payments, the money ledger, the paying agent's account
+    src/defi      the DCA agent: price agent lookup, token risk check, decision rules, SaucerSwap
     src/ens       ENS records, the name catalogue, fleet setup and delegation (Sepolia)
     src/govern    the Bloxchain governed account the DCA agent acts through (Sepolia)
     src/pipeline  discover -> probe -> add evidence -> rank
     src/cli.ts    the command line
+    examples      a standalone buyer agent that uses Myana over MCP
 
 ## Not built yet
 
-- Paying providers: no provider we found publishes an HBAR price and a Hedera pay-to, so the provider part of a quote is 0 and nothing is forwarded
-- Revenue from outside parties: so far the only payer is our own demo agent
-- Refunds: if a paid call fails, the fee is kept (the receipt says it failed)
-- Payment in anything but HBAR on Hedera Testnet (no USDC, no x402 headers over HTTP)
+- Revenue from outside parties: so far the only payer is our own demo agent key
+- Sending refunds: a failed paid call is booked as `refund_due`, but nothing is sent back automatically
+- Paying providers in anything but HBAR on Hedera Testnet over x402 (no USDC, no EVM x402, no mainnet, by design of the guards)
+- Taking x402 from buyers: buyers pay Myana with a plain HBAR transfer and a quote id, not an x402 header
 - A public URL for `myana serve` (it runs locally today)
 - ENS names on mainnet (the ens source reads Sepolia only)
 - Calling A2A and x402 agents (only MCP calls work today)
