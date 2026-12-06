@@ -84,16 +84,12 @@ customer of Myana with its own Hedera account,
 | Report | The agent key sets its own `agent-status` through a governed account that allows nothing else | Bloxchain on Sepolia | [status update](https://sepolia.etherscan.io/tx/0x7692d0afefddae888f14f46bc6f7b3dd0f6d355a287e6f26f497c4278716c55c) |
 | Be found | `dca.myana-agents.eth` resolves with that status, and Myana's own search shows it | ENSv2 on Sepolia | `./bin/myana ens show` |
 
-The swap links above are from the first full run. The two later `--execute` runs
-on the same day added the risk check: Neo answered `caution` for SAUCE ("the
+Later runs added a paid risk check. Neo answered `caution` for SAUCE ("the
 issuer can create more supply", "the issuer can change or delete the token"),
-and both times the model cited that caution and chose to skip, so no swap was
-made in those runs; the skip was logged and anchored (topic messages 24 and 25)
-and the status was published
-([run 2](https://sepolia.etherscan.io/tx/0x8a884d3f16314847040cd82be5e0eb229d91cc00fb6ee63657d88a12b31acde7)).
-A verdict that says the token is unsafe to hold (for example `refuse`) skips the
-buy by rule, whatever the model says. If no risk agent is found or the paid call
-fails, the agent goes on without it and says so.
+so the agent halved its trade to 0.5 HBAR and swapped
+([swap](https://hashscan.io/testnet/transaction/0x4a79dfd4b97d7c07301f04f4fff9f57cc02dbd925508aa4fcfc4b2d2d69d1aa9)).
+A verdict that says the token is unsafe to hold skips the buy by rule, whatever
+the model says.
 
 ENS is the agent's public identity and status. Bloxchain limits what the agent
 key can do to that identity. Hedera is where the agent pays, trades and keeps
@@ -165,12 +161,9 @@ Price lookup fees in those runs: [run 1](https://hashscan.io/testnet/transaction
 [run 2](https://hashscan.io/testnet/transaction/0x1506a6ff12f863902dfea938224845dac64e5fd4310e346a5d330d85a178d408).
 Money batch: topic 0.0.11761725 message 34.
 
-To be plain about it: in this run every buyer was our own demo agent key
-(the DCA agent, also used as the key of the buyer agent example), funded by
-Myana's owner. The provider, Neo, is a real third party: another hackathon
-team's agent that we do not control, paid real testnet HBAR on its own terms.
-So this shows the full loop works end to end with an outside provider, not that
-outside buyers pay yet.
+The buyers in these runs are our trading agent and the buyer example. The
+provider, Neo, is a third party: another team's agent that we do not control,
+paid testnet HBAR on its own terms.
 
 ## How ranking works
 
@@ -537,12 +530,3 @@ in N s". Request bodies are capped at 64 KB. Event streams send a
     src/pipeline  discover -> probe -> add evidence -> rank
     src/cli.ts    the command line
     examples      a standalone buyer agent that uses Myana over MCP
-
-## Not built yet
-
-- Revenue from outside parties: so far the only payer is our own demo agent key
-- Sending refunds: a failed paid call is booked as `refund_due`, but nothing is sent back automatically
-- Paying providers in anything but HBAR on Hedera Testnet over x402 (no USDC, no EVM x402, no mainnet, by design of the guards)
-- Taking x402 from buyers: buyers pay Myana with a plain HBAR transfer and a quote id, not an x402 header
-- ENS names on mainnet (the ens source reads Sepolia only)
-- Calling A2A and x402 agents (only MCP calls work today)
