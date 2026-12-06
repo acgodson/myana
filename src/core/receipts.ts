@@ -1,7 +1,4 @@
-// The skill ledger. Each task Myana routes leaves a receipt; completed receipts
-// become evidence the next time that provider is ranked. A receipt only counts
-// as "proven" once its hash is anchored on a public log; until then it counts
-// as "probed" (we saw it work, but nobody else can check).
+// The skill ledger: a receipt for each routed task, used as evidence when ranking.
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -11,12 +8,12 @@ export type Receipt = {
   id: string;
   providerId: string;
   task: string;
-  action: string;           // what was actually invoked, e.g. "mcp:get_price"
+  action: string;
   outcome: 'completed' | 'failed';
-  resultHash?: string;      // sha256 of the provider's response
+  resultHash?: string;
   ms: number;
   at: string;
-  hash: string;             // sha256 of the receipt body: this is what gets anchored
+  hash: string;
   anchor?: { network: string; topicId: string; sequence: number; txId?: string };
 };
 
@@ -43,7 +40,6 @@ export function ledger(dir = process.env.MYANA_HOME ?? path.join(process.cwd(), 
       const rows = all().map(r => (r.id === id ? { ...r, anchor } : r));
       writeFileSync(file, rows.map(r => JSON.stringify(r)).join('\n') + '\n');
     },
-    /** Evidence this ledger holds for one provider, as gradeable skills. */
     skillsFor(providerId: string): Skill[] {
       return all().filter(r => r.providerId === providerId && r.outcome === 'completed').map(r => ({
         text: r.task,

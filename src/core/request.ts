@@ -1,4 +1,3 @@
-// Turn a plain sentence into a Request. Flags passed on the command line win.
 import type { Price, Protocol, Request } from './types.ts';
 
 const CURRENCIES = 'HBAR|USDC|USDT|USD|ETH|DAI';
@@ -6,7 +5,6 @@ const BUDGET = new RegExp(
   String.raw`(?:(?:within|under|for|max(?:imum)?|budget(?: of)?|up to|at most)\s+(?:a\s+)?)?(\$)?(\d+(?:\.\d+)?)\s*(${CURRENCIES})?\b(?:\s+budget)?`, 'i');
 
 export function parseBudget(text: string): { budget?: Price; rest: string } {
-  // Only accept a number that is clearly money: a currency code or a dollar sign.
   const re = new RegExp(BUDGET.source, 'gi');
   for (const m of text.matchAll(re)) {
     const [whole, dollar, num, cur] = m;

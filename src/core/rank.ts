@@ -1,15 +1,3 @@
-// Proof-of-skill ranking.
-//
-// Every provider is a list of skills, and every skill carries a grade saying how
-// well it is backed. A skill only earns credit for a task in proportion to that
-// grade, so a provider that has shown it can do the work outranks one that only
-// says it can.
-//
-//   credit(skill)  = similarity(task, skill) × weight(grade)
-//   skill score    = Σ top-5 credits, weighted 1, ½, ¼, ⅛, 1⁄16 (normalised)
-//   final          = 0.60 skill + 0.20 price + 0.20 availability
-//
-// Budget, protocol and liveness are eligibility checks, never part of the score.
 import type { Grade, Offer, Request, Ranking, Scored, Rejected, SkillMatch } from './types.ts';
 import { cosine, lexicalEmbedder, type Embedder } from './embed.ts';
 
@@ -41,7 +29,7 @@ function priceScore(offer: Offer, req: Request, caveats: string[]): number {
   if (offer.price.amount === 0) return 1;
   if (!req.budget) return 0.6;
   if (!sameCurrency(offer, req)) { caveats.push(`priced in ${offer.price.currency}, budget is in ${req.budget.currency}`); return 0.4; }
-  return 1 - 0.6 * (offer.price.amount / req.budget.amount); // at budget = 0.4, free = 1
+  return 1 - 0.6 * (offer.price.amount / req.budget.amount);
 }
 
 function availabilityScore(offer: Offer, caveats: string[]): number {
@@ -55,7 +43,6 @@ function availabilityScore(offer: Offer, caveats: string[]): number {
 export async function rank(offers: Offer[], req: Request, embedder: Embedder = lexicalEmbedder()): Promise<Ranking> {
   const ranked: Scored[] = [];
   const rejected: Rejected[] = [];
-  // Embed the task and every distinct skill text in one pass.
   const texts = [...new Set(offers.flatMap(o => o.skills.map(s => clip(s.text, 400))))];
   const [task, ...vectors] = await embedder.embed([req.task, ...texts]);
   const vec = new Map(texts.map((t, i) => [t, vectors[i]]));
@@ -86,7 +73,6 @@ export async function rank(offers: Offer[], req: Request, embedder: Embedder = l
     if (top.length && backed === 0) caveats.unshift('relevant skills are self-declared only');
     else if (backed) reasons.push(`${backed} of the top ${top.length} matching skills are backed by evidence`);
     if (!top.length) caveats.unshift('no skill clearly matches the task');
-    // Identity, not proof of skill: shown to the reader, never part of the score.
     if (offer.identityCheck) reasons.push(offer.identityCheck.detail);
     if (offer.status) reasons.push(`says: ${offer.status.slice(0, 140)}`);
 

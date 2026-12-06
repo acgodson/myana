@@ -1,4 +1,4 @@
-// Discover -> probe -> add ledger evidence -> rank. The CLI and any future UI call this.
+// Discover -> probe -> add ledger evidence -> rank.
 import { rank } from './core/rank.ts';
 import { defaultEmbedder } from './core/model.ts';
 import { ledger } from './core/receipts.ts';
@@ -27,11 +27,9 @@ export async function search(req: Request, opts: SearchOptions): Promise<SearchR
   }));
   const offers = dedupe(found.flat());
 
-  // Evidence we already hold from earlier work.
   const book = ledger();
   for (const o of offers) o.skills.push(...book.skillsFor(o.id));
 
-  // Probe the most promising candidates only: rank once on claims, then check the leaders.
   let probed = 0;
   if (opts.probe > 0) {
     const first = await rank(offers, { ...req, requireLive: false }, embedder);
@@ -48,7 +46,6 @@ function dedupe(offers: Offer[]): Offer[] {
     const key = o.endpoints.mcp ?? o.endpoints.a2a ?? o.id;
     const kept = byKey.get(key);
     if (!kept) byKey.set(key, o);
-    // The same agent seen through its ENS name: keep the identity check on the copy that stays.
     else if (!kept.identityCheck && o.identityCheck) kept.identityCheck = o.identityCheck;
   }
   return [...byKey.values()];

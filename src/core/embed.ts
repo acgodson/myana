@@ -1,16 +1,11 @@
-// Text similarity. This file holds the dependency-free fallback: hashed word and
-// bigram features. The default embedder is the small language model in model.ts.
-
 export type Embedder = {
   name: string;
-  /** One unit vector per text, in order. */
   embed(texts: string[]): Promise<Float32Array[]>;
 };
 
 const STOP = new Set(('a an and are as at be by can do for from has have i in is it its me my of on or our ' +
   'that the this to we with you your will would should into using use via not no any all').split(' '));
 
-// Fold common variants onto one stem so "analyse", "analysis" and "analytics" meet.
 const FOLD: Record<string, string> = {
   analyse: 'analy', analyze: 'analy', analysis: 'analy', analytics: 'analy', analytic: 'analy', analyst: 'analy',
   summarise: 'summar', summarize: 'summar', summary: 'summar', summaries: 'summar',
@@ -44,7 +39,7 @@ function features(text: string): string[] {
   return f;
 }
 
-function hash(s: string): number { // FNV-1a
+function hash(s: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return h >>> 0;
@@ -54,7 +49,6 @@ export function lexicalEmbedder(dims = 1024): Embedder {
   return {
     name: 'lexical',
     async embed(texts) {
-      // idf comes from the texts being compared, so common words in this batch count for less
       const df = new Map<string, number>();
       const n = texts.length;
       const feats = texts.map(features);

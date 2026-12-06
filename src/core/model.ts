@@ -1,5 +1,3 @@
-// The default embedder: a small sentence model that runs on this machine.
-// No API key; the weights (about 25 MB) are downloaded once and cached.
 import { lexicalEmbedder, type Embedder } from './embed.ts';
 
 const MODEL = process.env.MYANA_EMBED_MODEL ?? 'Xenova/all-MiniLM-L6-v2';
@@ -23,7 +21,6 @@ export function modelEmbedder(): Embedder {
   };
 }
 
-/** The model unless MYANA_EMBED=lexical; falls back to lexical if the model cannot load. */
 export function defaultEmbedder(): Embedder {
   if (process.env.MYANA_EMBED === 'lexical') return lexicalEmbedder();
   const model = modelEmbedder(), fallback = lexicalEmbedder();

@@ -221,7 +221,6 @@ async function main() {
     const ix = await buildIndex(chain, {
       max: v.max ? Number(v.max) : undefined,
       onProgress({ phase, done, total }) {
-        // One updating line on a terminal, a line every 500 otherwise.
         if (tty) process.stdout.write(`\r  ${phase} ${done}/${total}   `);
         else if (done - lastLine >= 500 || done === total) { console.log(`  ${phase} ${done}/${total}`); lastLine = done === total ? 0 : done; }
       },
