@@ -3,7 +3,7 @@
 // the delegated name (dca.<label>.eth) has a resolver of its own.
 import { BaseError, ContractFunctionRevertedError, encodeFunctionData, keccak256, stringToHex, type Address } from 'viem';
 import { privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts';
-import { abi, dnsName, layout, pub, txUrl, wallet } from './chain.ts';
+import { abi, dnsName, layout, pub, settled, txUrl, wallet } from './chain.ts';
 import { loadFleet } from './fleet.ts';
 import { delegateKey, loadState, saveState } from './state.ts';
 import { GAS } from './steps.ts';
@@ -28,7 +28,7 @@ export async function delegate(owner: PrivateKeyAccount, opts: { label?: string;
   const state = loadState(fleet.label, owner.address);
   let gasUsed = 0n;
   const sendFrom = async (acct: PrivateKeyAccount, step: string, p: { address: Address; functionName: string; args: unknown[] }) => {
-    const { request } = await pub().simulateContract({ abi, ...p, account: acct } as any);
+    const { request } = await settled(() => pub().simulateContract({ abi, ...p, account: acct } as any));
     const hash = await wallet(acct).writeContract(request as any);
     const r = await pub().waitForTransactionReceipt({ hash });
     gasUsed += r.gasUsed;
@@ -58,8 +58,7 @@ export async function delegate(owner: PrivateKeyAccount, opts: { label?: string;
   if (!delegateAccount) return { address: target, gasUsed };
 
   // Gas money for the demonstration, from the owner.
-  const fees = await pub().estimateFeesPerGas();
-  const need = (GAS.delegateSet + GAS.rejected) * 3n * (fees.maxFeePerGas ?? 1n);
+  const need = 2_000_000_000_000_000n;  // 0.002 Sepolia ETH: real gas use is several times the fork's
   const bal = await pub().getBalance({ address: target });
   if (bal >= need) log('fund', `skip: delegate has ${bal} wei`);
   else {
@@ -75,7 +74,7 @@ export async function delegate(owner: PrivateKeyAccount, opts: { label?: string;
 
   // (2) Rejected: a key it was not granted. Sent for real with a fixed gas limit so the revert is on chain.
   const forbidden = { address: L.ownResolver, abi, functionName: 'setText', args: [dnsName(name), 'agent-context', 'changed by the delegate'] } as const;
-  const hash = await wallet(delegateAccount).writeContract({ ...forbidden, gas: GAS.rejected } as any);
+  const hash = await wallet(delegateAccount).writeContract({ ...forbidden, gas: 500_000n } as any)  // enough that it fails on the role check, not on gas;
   const r = await pub().waitForTransactionReceipt({ hash });
   gasUsed += r.gasUsed;
   let reason = 'no reason decoded';
