@@ -190,7 +190,7 @@ function resultCard(r, i) {
       whyBtn,
       h('button', { class: 'btn link', type: 'button', onclick: () => openDetails(r) }, 'Details'),
       h('span', { class: 'spacer' }),
-      h('span', { class: 'price' }, priceText(o.price) ?? 'Free to try'),
+      h('span', { class: 'price' }, priceText(o.price) ?? 'Price on quote'),
       h('button', { class: i === 0 ? 'btn primary' : 'btn ghost', type: 'button', disabled: !callable, onclick: () => { state.selected = r; location.hash = '#broker'; } }, callable ? 'Call through Myana' : 'Not callable yet')),
     why);
 }
