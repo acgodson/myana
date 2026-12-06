@@ -9,6 +9,7 @@ import type { Offer, Protocol, Scored } from './core/types.ts';
 import { search } from './pipeline.ts';
 import { probeOffer } from './probe/index.ts';
 import { callMcpTool } from './probe/mcp.ts';
+import { CHAINS, buildIndex, endpointsOf, indexFile } from './sources/erc8004.ts';
 import { allSources, pickSources } from './sources/index.ts';
 
 const HELP = `myana — find the right agent, not just the cheapest
@@ -27,6 +28,7 @@ const HELP = `myana — find the right agent, not just the cheapest
   myana ledger                     receipts: the evidence Myana has gathered itself
   myana anchor                     publish receipt hashes to Hedera so anyone can check them
   myana sources                    the registries Myana searches
+  myana index <source> [--max N]   crawl an on-chain registry into a local index (ERC-8004)
   myana explain                    how the ranking works
 `;
 
@@ -66,7 +68,7 @@ async function main() {
     options: {
       budget: { type: 'string' }, protocol: { type: 'string' }, sources: { type: 'string' },
       limit: { type: 'string', default: '20' }, probe: { type: 'string', default: '8' }, top: { type: 'string', default: '5' },
-      live: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+      max: { type: 'string' }, live: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
   if (!cmd || v.help || cmd === 'help') return console.log(HELP);
@@ -152,7 +154,27 @@ async function main() {
   }
 
   if (cmd === 'sources') {
-    for (const s of allSources()) console.log(`${s.id.padEnd(12)} ${s.label}`);
+    for (const s of allSources()) console.log(`${s.id.padEnd(16)} ${s.label.padEnd(32)} ${dim(s.status?.() ?? '')}`);
+    return;
+  }
+
+  if (cmd === 'index') {
+    const chain = CHAINS[rest[0]];
+    if (!chain) throw new Error(`usage: myana index <source> [--max N]; indexable: ${Object.keys(CHAINS).join(', ')}`);
+    const t0 = performance.now();
+    let lastLine = 0;
+    const ix = await buildIndex(chain, {
+      max: v.max ? Number(v.max) : undefined,
+      onProgress({ phase, done, total }) {
+        // One updating line on a terminal, a line every 500 otherwise.
+        if (tty) process.stdout.write(`\r  ${phase} ${done}/${total}   `);
+        else if (done - lastLine >= 500 || done === total) { console.log(`  ${phase} ${done}/${total}`); lastLine = done === total ? 0 : done; }
+      },
+    });
+    if (tty) process.stdout.write('\n');
+    const reachable = ix.agents.filter(a => { const e = endpointsOf(a); return e.mcp || e.a2a; }).length;
+    const rated = ix.agents.filter(a => a.feedback > 0).length;
+    console.log(`${chain.id}: ${ix.total} on chain${v.max ? ` (read ${Math.min(Number(v.max), ix.total)})` : ''}, ${ix.agents.length} parsed, ${reachable} with MCP/A2A endpoint, ${rated} with feedback  ${dim(`${Math.round((performance.now() - t0) / 1000)}s -> ${indexFile(chain)}`)}`);
     return;
   }
 
