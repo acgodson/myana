@@ -1,14 +1,18 @@
 // Discover -> probe -> add ledger evidence -> rank. The CLI and any future UI call this.
 import { rank } from './core/rank.ts';
+import { defaultEmbedder } from './core/model.ts';
 import { ledger } from './core/receipts.ts';
 import type { Offer, Ranking, Request, Source } from './core/types.ts';
 import { probeOffer } from './probe/index.ts';
 
-export type SearchOptions = { sources: Source[]; limit: number; probe: number };
+import type { Embedder } from './core/embed.ts';
+
+export type SearchOptions = { sources: Source[]; limit: number; probe: number; embedder?: Embedder };
 export type SourceReport = { id: string; label: string; found: number; ms: number; error?: string };
 export type SearchResult = Ranking & { reports: SourceReport[]; probed: number };
 
 export async function search(req: Request, opts: SearchOptions): Promise<SearchResult> {
+  const embedder = opts.embedder ?? defaultEmbedder();
   const reports: SourceReport[] = [];
   const found = await Promise.all(opts.sources.map(async s => {
     const t0 = performance.now();
@@ -30,12 +34,12 @@ export async function search(req: Request, opts: SearchOptions): Promise<SearchR
   // Probe the most promising candidates only: rank once on claims, then check the leaders.
   let probed = 0;
   if (opts.probe > 0) {
-    const first = rank(offers, { ...req, requireLive: false });
+    const first = await rank(offers, { ...req, requireLive: false }, embedder);
     const leaders = first.ranked.map(r => r.offer).filter(o => o.endpoints.mcp || o.endpoints.a2a).slice(0, opts.probe);
     await Promise.all(leaders.map(probeOffer));
     probed = leaders.length;
   }
-  return { ...rank(offers, req), reports, probed };
+  return { ...(await rank(offers, req, embedder)), reports, probed };
 }
 
 function dedupe(offers: Offer[]): Offer[] {

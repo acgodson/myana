@@ -17,26 +17,24 @@ test('parses budget and task out of a sentence', () => {
   assert.deepEqual(parseRequest('price feed for $5').budget, { amount: 5, currency: 'USD' });
 });
 
-test('similar wording scores higher than unrelated wording', () => {
-  const e = lexicalEmbedder();
-  e.fit(['dataset analysis and reporting', 'image generation', 'swap tokens on a dex']);
-  const q = e.embed('analyse this dataset and return a report');
-  assert.ok(cosine(q, e.embed('dataset analysis and reporting')) > cosine(q, e.embed('image generation')) + 0.2);
+test('similar wording scores higher than unrelated wording', async () => {
+  const [q, near, far] = await lexicalEmbedder().embed(['analyse this dataset and return a report', 'dataset analysis and reporting', 'image generation']);
+  assert.ok(cosine(q, near) > cosine(q, far) + 0.2);
 });
 
-test('a proven skill outranks the same skill merely claimed, even when it costs more', () => {
+test('a proven skill outranks the same skill merely claimed, even when it costs more', async () => {
   const text = 'analyse a dataset and write a short report';
   const cheapClaim = offer('cheap', [{ text, grade: 'claimed' }], { price: { amount: 0.1, currency: 'HBAR' }, live: true });
   const proven = offer('proven', [{ text, grade: 'proven' }], { price: { amount: 0.3, currency: 'HBAR' }, live: true });
-  const { ranked } = rank([cheapClaim, proven], parseRequest('analyse this dataset and return a short report, 2 HBAR'));
+  const { ranked } = await rank([cheapClaim, proven], parseRequest('analyse this dataset and return a short report, 2 HBAR'));
   assert.equal(ranked[0].offer.id, 'proven');
   assert.ok(ranked[1].caveats.includes('relevant skills are self-declared only'));
   assert.ok(Math.abs(ranked[0].fit - ranked[1].fit) < 1e-6, 'fit ignores evidence');
 });
 
-test('hard constraints reject instead of lowering the score', () => {
+test('hard constraints reject instead of lowering the score', async () => {
   const s: Skill[] = [{ text: 'dataset analysis', grade: 'probed' }];
-  const { ranked, rejected } = rank([
+  const { ranked, rejected } = await rank([
     offer('over', s, { price: { amount: 5, currency: 'HBAR' } }),
     offer('a2a-only', s, { protocols: ['a2a'] }),
     offer('down', s, { live: false }),

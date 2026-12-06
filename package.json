@@ -4,10 +4,17 @@
   "description": "Metasearch and proof-of-skill ranking for AI agents",
   "type": "module",
   "private": true,
-  "bin": { "myana": "./bin/myana" },
-  "engines": { "node": ">=23.6" },
+  "bin": {
+    "myana": "./bin/myana"
+  },
+  "engines": {
+    "node": ">=23.6"
+  },
   "scripts": {
     "myana": "node src/cli.ts",
     "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2"
   }
 }

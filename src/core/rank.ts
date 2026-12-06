@@ -52,18 +52,20 @@ function availabilityScore(offer: Offer, caveats: string[]): number {
   return 0.4;
 }
 
-export function rank(offers: Offer[], req: Request, embedder: Embedder = lexicalEmbedder()): Ranking {
+export async function rank(offers: Offer[], req: Request, embedder: Embedder = lexicalEmbedder()): Promise<Ranking> {
   const ranked: Scored[] = [];
   const rejected: Rejected[] = [];
-  embedder.fit(offers.flatMap(o => o.skills.map(s => s.text)));
-  const task = embedder.embed(req.task);
+  // Embed the task and every distinct skill text in one pass.
+  const texts = [...new Set(offers.flatMap(o => o.skills.map(s => clip(s.text, 400))))];
+  const [task, ...vectors] = await embedder.embed([req.task, ...texts]);
+  const vec = new Map(texts.map((t, i) => [t, vectors[i]]));
 
   for (const offer of offers) {
     const why = eligible(offer, req);
     if (why) { rejected.push({ offer, why }); continue; }
 
     const matches: SkillMatch[] = offer.skills.map(skill => {
-      const similarity = cosine(task, embedder.embed(skill.text));
+      const similarity = cosine(task, vec.get(clip(skill.text, 400))!);
       return { skill, similarity, credit: similarity * GRADE_WEIGHT[skill.grade] };
     }).sort((a, b) => b.credit - a.credit);
 

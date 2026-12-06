@@ -1,11 +1,10 @@
-// Text similarity. The default is local and needs no key: hashed word and
-// bigram features with idf learned from the candidate set. Swap in a remote
-// embedding model later by implementing the same interface.
+// Text similarity. This file holds the dependency-free fallback: hashed word and
+// bigram features. The default embedder is the small language model in model.ts.
 
 export type Embedder = {
-  /** Fit on the candidate corpus, then return unit vectors for texts. */
-  fit(corpus: string[]): void;
-  embed(text: string): Float32Array;
+  name: string;
+  /** One unit vector per text, in order. */
+  embed(texts: string[]): Promise<Float32Array[]>;
 };
 
 const STOP = new Set(('a an and are as at be by can do for from has have i in is it its me my of on or our ' +
@@ -52,30 +51,29 @@ function hash(s: string): number { // FNV-1a
 }
 
 export function lexicalEmbedder(dims = 1024): Embedder {
-  let idf = new Map<string, number>();
-  let n = 0;
   return {
-    fit(corpus) {
+    name: 'lexical',
+    async embed(texts) {
+      // idf comes from the texts being compared, so common words in this batch count for less
       const df = new Map<string, number>();
-      n = corpus.length;
-      for (const doc of corpus) for (const f of new Set(features(doc))) df.set(f, (df.get(f) ?? 0) + 1);
-      idf = new Map([...df].map(([f, d]) => [f, Math.log(1 + n / d)]));
-    },
-    embed(text) {
-      const v = new Float32Array(dims);
-      const tf = new Map<string, number>();
-      for (const f of features(text)) tf.set(f, (tf.get(f) ?? 0) + 1);
-      const unseen = Math.log(1 + Math.max(n, 1));
-      for (const [f, c] of tf) {
-        const h = hash(f);
-        const w = (1 + Math.log(c)) * (idf.get(f) ?? unseen) * (f.includes('_') ? 0.6 : 1);
-        v[h % dims] += (h & 0x80000000 ? -1 : 1) * w;
-      }
-      let norm = 0;
-      for (const x of v) norm += x * x;
-      norm = Math.sqrt(norm) || 1;
-      for (let i = 0; i < dims; i++) v[i] /= norm;
-      return v;
+      const n = texts.length;
+      const feats = texts.map(features);
+      for (const f of feats) for (const x of new Set(f)) df.set(x, (df.get(x) ?? 0) + 1);
+      return feats.map(f => {
+        const v = new Float32Array(dims);
+        const tf = new Map<string, number>();
+        for (const x of f) tf.set(x, (tf.get(x) ?? 0) + 1);
+        for (const [x, c] of tf) {
+          const h = hash(x);
+          const w = (1 + Math.log(c)) * Math.log(1 + n / df.get(x)!) * (x.includes('_') ? 0.6 : 1);
+          v[h % dims] += (h & 0x80000000 ? -1 : 1) * w;
+        }
+        let norm = 0;
+        for (const x of v) norm += x * x;
+        norm = Math.sqrt(norm) || 1;
+        for (let i = 0; i < dims; i++) v[i] /= norm;
+        return v;
+      });
     },
   };
 }
