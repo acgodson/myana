@@ -16,7 +16,11 @@ grep -q '^MYANA_OPERATOR_PASSWORD=' .env || echo "MYANA_OPERATOR_PASSWORD=$(open
   echo "MYANA_PUBLIC_URL=$PUBLIC_URL"
 } | $SSH $HOST 'umask 077; cat > /opt/myana/.env'
 
-$SSH $HOST 'cd /opt/myana && npm ci --omit=dev --no-audit --no-fund >/dev/null && sudo tee /etc/systemd/system/myana.service >/dev/null <<UNIT
+$SSH $HOST 'set -euo pipefail
+sudo systemctl stop myana 2>/dev/null || true
+cd /opt/myana
+if ! npm ci --omit=dev --no-audit --no-fund; then echo "npm ci failed; service left stopped" >&2; exit 1; fi
+sudo tee /etc/systemd/system/myana.service >/dev/null <<UNIT
 [Unit]
 Description=myana
 After=network-online.target
@@ -29,6 +33,14 @@ RestartSec=3
 [Install]
 WantedBy=multi-user.target
 UNIT
-sudo systemctl daemon-reload && sudo systemctl enable -q myana && sudo systemctl restart myana && sleep 4 && systemctl is-active myana && curl -s -m 10 localhost:8080/healthz'
-echo
+sudo systemctl daemon-reload
+sudo systemctl enable -q myana
+sudo systemctl restart myana
+for i in $(seq 1 30); do
+  if curl -fs -m 3 localhost:8080/healthz; then echo; exit 0; fi
+  sleep 1
+done
+echo "health check failed after 30 s" >&2
+sudo journalctl -u myana -n 30 --no-pager >&2
+exit 1'
 echo "live at $PUBLIC_URL"
