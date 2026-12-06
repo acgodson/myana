@@ -79,7 +79,7 @@ export async function plan(limits: Limits, paid = false): Promise<Plan> {
   p.routerQuote = await ss.quote(decision.amountHbar);
   const a = p.account;
   if (!a) p.simulation = { ok: false, note: 'the agent has no account yet, swap not simulated' };
-  else if (!a.associated) p.simulation = { ok: false, note: `account is not associated with SAUCE yet; the swap is simulated after association on --execute` };
+  else if (!a.associated) p.simulation = { ok: false, note: `account is not associated with SAUCE yet; the swap is simulated after association on a real run` };
   else {
     try { p.simulation = { ok: true, out: await ss.simulateSwap(a.address as `0x${string}`, decision.amountHbar, decision.minOut) }; }
     catch (e) { p.simulation = { ok: false, error: firstLine(e) }; }

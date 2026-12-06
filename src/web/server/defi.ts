@@ -42,8 +42,8 @@ async function run(real: boolean, approve: boolean, send: Send) {
     step('swap', 'skipped', d.action === 'buy' ? `would swap ${d.amountHbar} HBAR for at least ${d.minOut} SAUCE from the agent's account` : 'no swap: the decision is skip', {
       lines: d.action === 'buy' ? [`router says ${d.amountHbar} HBAR -> ${p.routerQuote} SAUCE`, p.simulation?.ok ? `simulation: succeeds now, ${p.simulation.out} SAUCE out` : `simulation: ${p.simulation?.note ?? p.simulation?.error ?? 'not run'}`, `gas at most ~${n(p.maxGasHbar ?? 0, 3)} HBAR`] : [],
     });
-    step('anchor', 'skipped', logged ? `dry run: skip logged locally as ${logged.id}, not anchored` : 'dry run: nothing anchored');
-    step('status', 'skipped', 'dry run: agent-status not changed');
+    step('anchor', 'skipped', logged ? `dry run: skip saved as ${logged.id}` : 'dry run: nothing recorded');
+    step('status', 'skipped', 'dry run: ENS status not changed');
     send({ type: 'done', dry: true, decision: d });
     return;
   }
@@ -70,10 +70,10 @@ async function run(real: boolean, approve: boolean, send: Send) {
   if (r.status === 'skipped') step('swap', 'skipped', `skipped, decision ${r.id}`, { links });
   else if (r.status === 'success') step('swap', 'done', `bought SAUCE with ${r.decision.amountHbar} HBAR`, { links: [...links, { label: 'swap', url: txUrl(r.tx!) }] });
   else step('swap', 'error', `swap ${r.status}${r.error ? ': ' + r.error : ''}`, { links: r.tx ? [...links, { label: 'swap', url: txUrl(r.tx) }] : links });
-  if (x.anchor) step('anchor', 'done', `decision ${r.id} anchored on topic ${x.anchor.topicId} #${x.anchor.sequence}`, { links: [{ label: 'HCS message', url: x.anchor.txId ? hashscanTx(mirrorTxId(x.anchor.txId)) : `https://hashscan.io/testnet/topic/${x.anchor.topicId}` }] });
+  if (x.anchor) step('anchor', 'done', `decision ${r.id} anchored on topic ${x.anchor.topicId} #${x.anchor.sequence}`, { links: [{ label: 'Hedera record', url: x.anchor.txId ? hashscanTx(mirrorTxId(x.anchor.txId)) : `https://hashscan.io/testnet/topic/${x.anchor.topicId}` }] });
   else step('anchor', 'error', `decision ${r.id} logged locally, not anchored: ${x.auditError}`);
 
-  step('status', 'running', 'publishing agent-status through the governed account');
+  step('status', 'running', 'updating its ENS status');
   const did = r.status === 'success' ? `bought SAUCE with ${r.decision.amountHbar} HBAR` : r.status === 'skipped' ? 'skipped a buy' : `buy ${r.status}`;
   const where = x.anchor ? ` · hedera topic ${x.anchor.topicId} #${x.anchor.sequence}` : '';
   try {
@@ -94,9 +94,9 @@ function planSteps(p: Plan, real: boolean, step: (key: Key, status: Status, text
   const paid = p.price.attempts.filter(a => a.paid);
   if (paid.length) step('fee', 'done', `${paid.map(a => a.paid!.amountHbar).join(' + ')} HBAR paid to Myana from the agent's own account`, {
     links: paid.map(a => ({ label: `fee ${a.paid!.amountHbar} HBAR`, url: a.paid!.hashscan })),
-    lines: paid.map(a => `payer ${a.paid!.payer}, verified on the mirror node`),
+    lines: paid.map(a => `paid by ${a.paid!.payer}, confirmed`),
   });
-  else step('fee', 'skipped', real ? 'no fee was paid' : `dry run: ${feeHbar()} HBAR would be paid on a real run; this lookup was a free preview`);
+  else step('fee', 'skipped', real ? 'no fee was paid' : `dry run: ${feeHbar()} HBAR would be paid on a real run`);
 
   step('call', p.price.attempts.some(a => a.ok) ? 'done' : 'error', f ? `HBAR $${f.priceUsd}${f.change24h !== undefined ? `, 24h ${f.change24h >= 0 ? '+' : ''}${n(f.change24h, 2)}%` : ''}` : 'no usable price', {
     lines: p.price.attempts.map(a => `${a.ok ? 'ok' : 'failed'} · ${a.agent} · ${a.tool} · ${a.note} · receipt ${a.receipt}`),

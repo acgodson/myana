@@ -46,7 +46,7 @@ export async function riskCheck(token: string, paid: boolean): Promise<RiskCheck
   try {
     const q = await quote(o, tool, args);
     const priced = { ...base, quote: { amountHbar: q.amountHbar, ...q.breakdown } };
-    if (!paid) return { ...priced, note: `would pay Myana ${q.amountHbar} HBAR (provider ${q.breakdown.providerHbar} + fee ${q.breakdown.myanaFeeHbar}) on --execute` };
+    if (!paid) return { ...priced, note: `would pay Myana ${q.amountHbar} HBAR (provider ${q.breakdown.providerHbar} + fee ${q.breakdown.myanaFeeHbar}) on a real run` };
     const tx = await payQuote(q);
     const out = await settle(q.quoteId, tx, { offer: o, tool, args, task: RISK_TASK });
     const finding = readRisk(out.result);

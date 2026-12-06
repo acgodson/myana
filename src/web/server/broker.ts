@@ -41,7 +41,7 @@ export async function runPay(body: { quoteId?: string; id?: string; tool?: strin
     catch (e) { step(send, 'pay', 'error', { text: (e as Error).message.split('\n')[0] }); return; }
     step(send, 'pay', 'done', { tx, url: hashscanTx(tx), text: `${q.amountHbar} HBAR sent from ${BUYER}` });
 
-    step(send, 'verify', 'running', { text: 'reading the transfer from the Hedera mirror node' });
+    step(send, 'verify', 'running', { text: 'checking the payment on Hedera' });
     try {
       const paid = await verifyPayment(q, tx);
       step(send, 'verify', 'done', { text: `${paid.amountHbar} HBAR received from ${paid.payer}, after the quote, not used before`, url: paid.hashscan });
